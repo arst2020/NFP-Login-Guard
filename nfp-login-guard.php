@@ -1,0 +1,41 @@
+<?php
+/**
+ * Plugin Name:       NFP Login Guard
+ * Description:       Hides the login URL, limits failed logins, blocks unknown administrator accounts, hardens XML-RPC and user enumeration, watches files for changes and keeps a security log.
+ * Version:           1.0.0
+ * Requires at least: 5.8
+ * Requires PHP:      7.4
+ * Author:            nfpsmart
+ * License:           GPL-2.0-or-later
+ * Text Domain:       nfp-login-guard
+ * Domain Path:       /languages
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'NFP_LG_VERSION', '1.0.0' );
+define( 'NFP_LG_DB_VERSION', '1' );
+define( 'NFP_LG_FILE', __FILE__ );
+define( 'NFP_LG_DIR', plugin_dir_path( __FILE__ ) );
+define( 'NFP_LG_URL', plugin_dir_url( __FILE__ ) );
+
+require_once NFP_LG_DIR . 'includes/class-settings.php';
+require_once NFP_LG_DIR . 'includes/class-utils.php';
+require_once NFP_LG_DIR . 'includes/class-logger.php';
+require_once NFP_LG_DIR . 'includes/class-notifier.php';
+require_once NFP_LG_DIR . 'includes/class-login-url.php';
+require_once NFP_LG_DIR . 'includes/class-limit-login.php';
+require_once NFP_LG_DIR . 'includes/class-admin-guard.php';
+require_once NFP_LG_DIR . 'includes/class-hardening.php';
+require_once NFP_LG_DIR . 'includes/class-file-monitor.php';
+require_once NFP_LG_DIR . 'includes/class-activity.php';
+require_once NFP_LG_DIR . 'includes/class-plugin.php';
+
+if ( is_admin() ) {
+	require_once NFP_LG_DIR . 'admin/class-admin-page.php';
+}
+
+register_activation_hook( __FILE__, array( 'NFP_LG_Plugin', 'activate' ) );
+register_deactivation_hook( __FILE__, array( 'NFP_LG_Plugin', 'deactivate' ) );
+
+NFP_LG_Plugin::instance();

@@ -1,0 +1,729 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: NFP Login Guard 1.0.0\n"
+"Language: fa_IR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Domain: nfp-login-guard\n"
+
+msgid "NFP Login Guard"
+msgstr "NFP Login Guard"
+
+msgid "Login Guard"
+msgstr "محافظ ورود"
+
+msgid "Settings"
+msgstr "تنظیمات"
+
+msgid "Overview"
+msgstr "نمای کلی"
+
+msgid "Login"
+msgstr "ورود"
+
+msgid "Administrators"
+msgstr "مدیران"
+
+msgid "Hardening"
+msgstr "مقاوم‌سازی"
+
+msgid "File monitor"
+msgstr "پایش فایل‌ها"
+
+msgid "Notifications"
+msgstr "هشدارها"
+
+msgid "Security log"
+msgstr "گزارش امنیتی"
+
+msgid "NFP Login Guard: your login address has changed."
+msgstr "NFP Login Guard: آدرس ورود شما تغییر کرد."
+
+msgid "Bookmark it now (it was also e-mailed to you):"
+msgstr "همین حالا آن را ذخیره کنید (به ایمیل شما هم فرستاده شد):"
+
+msgid "I saved it"
+msgstr "ذخیره کردم"
+
+msgid "NFP Login Guard:"
+msgstr "NFP Login Guard:"
+
+msgid "Review now"
+msgstr "بررسی کن"
+
+msgid "NFP Login Guard: the administrator guard is not active because no approved administrator is set."
+msgstr "NFP Login Guard: محافظ مدیران فعال نیست چون هیچ مدیر تأییدشده‌ای تعیین نشده است."
+
+msgid "Set up"
+msgstr "تنظیم کن"
+
+msgid "Security alert:"
+msgstr "هشدار امنیتی:"
+
+msgid "View"
+msgstr "مشاهده"
+
+msgid "You are not allowed to do this."
+msgstr "شما اجازه‌ی این کار را ندارید."
+
+msgid "Login address changed."
+msgstr "آدرس ورود تغییر کرد."
+
+msgid "IP %s unlocked manually."
+msgstr "IP %s به‌صورت دستی آزاد شد."
+
+msgid "File baseline rebuilt: current files accepted as trusted."
+msgstr "مبنای فایل‌ها از نو ساخته شد: فایل‌های فعلی به‌عنوان مورد اعتماد پذیرفته شدند."
+
+msgid "Test alert"
+msgstr "هشدار آزمایشی"
+
+msgid "This is a test e-mail from NFP Login Guard. Alerts will arrive like this."
+msgstr "این یک ایمیل آزمایشی از NFP Login Guard است. هشدارها به همین شکل می‌رسند."
+
+msgid "Security log cleared."
+msgstr "گزارش امنیتی پاک شد."
+
+msgid "Login Guard settings saved (%s)."
+msgstr "تنظیمات محافظ ورود ذخیره شد (%s)."
+
+msgid "The login address must be at least 4 characters (letters, numbers, dashes)."
+msgstr "آدرس ورود باید حداقل ۴ کاراکتر باشد (حروف، اعداد، خط تیره)."
+
+msgid "This login address is reserved or too easy to guess. Choose another one."
+msgstr "این آدرس رزرو شده یا بیش از حد قابل حدس است. آدرس دیگری انتخاب کنید."
+
+msgid "A page, post or category already uses this address. Choose another one."
+msgstr "یک برگه، نوشته یا دسته از این آدرس استفاده می‌کند. آدرس دیگری انتخاب کنید."
+
+msgid "%s ago"
+msgstr "%s پیش"
+
+msgid "Only approved administrators can open this page."
+msgstr "فقط مدیران تأییدشده می‌توانند این صفحه را باز کنند."
+
+msgid "Saved."
+msgstr "ذخیره شد."
+
+msgid "File scan finished."
+msgstr "اسکن فایل‌ها تمام شد."
+
+msgid "Current files accepted as the new trusted baseline."
+msgstr "فایل‌های فعلی به‌عنوان مبنای جدید مورد اعتماد پذیرفته شدند."
+
+msgid "Test e-mail sent. Check your inbox (and spam folder)."
+msgstr "ایمیل آزمایشی فرستاده شد. صندوق ورودی (و پوشه‌ی اسپم) را ببینید."
+
+msgid "WordPress could not send the e-mail. Configure SMTP on this site."
+msgstr "وردپرس نتوانست ایمیل را بفرستد. SMTP را روی این سایت تنظیم کنید."
+
+msgid "The approved administrator list is fixed in wp-config.php (NFP_LG_ALLOWED_ADMINS). Change it there."
+msgstr "فهرست مدیران تأییدشده در wp-config.php (NFP_LG_ALLOWED_ADMINS) ثابت شده است. آن را همان‌جا تغییر دهید."
+
+msgid "You cannot remove your own approval."
+msgstr "نمی‌توانید تأیید خودتان را بردارید."
+
+msgid "Status"
+msgstr "وضعیت"
+
+msgid "Login address"
+msgstr "آدرس ورود"
+
+msgid "Hidden"
+msgstr "مخفی"
+
+msgid "Switched off in wp-config.php"
+msgstr "در wp-config.php خاموش شده"
+
+msgid "Not hidden (wp-login.php is public)"
+msgstr "مخفی نیست (wp-login.php عمومی است)"
+
+msgid "Failed-login limit"
+msgstr "محدودیت ورود ناموفق"
+
+msgid "On — %d IP(s) locked out right now"
+msgstr "روشن — اکنون %d IP قفل است"
+
+msgid "Off"
+msgstr "خاموش"
+
+msgid "Administrator guard"
+msgstr "محافظ مدیران"
+
+msgid "On — %d approved administrator(s)"
+msgstr "روشن — %d مدیر تأییدشده"
+
+msgid "On — %d administrator(s) waiting for review"
+msgstr "روشن — %d مدیر در انتظار بررسی"
+
+msgid "XML-RPC"
+msgstr "XML-RPC"
+
+msgid "Blocked"
+msgstr "مسدود"
+
+msgid "Open"
+msgstr "باز"
+
+msgid "User enumeration"
+msgstr "شناسایی کاربران"
+
+msgid "Last file scan"
+msgstr "آخرین اسکن فایل"
+
+msgid "Clean (%s)"
+msgstr "تمیز (%s)"
+
+msgid "%2$d issue(s) found (%1$s)"
+msgstr "%2$d مورد پیدا شد (%1$s)"
+
+msgid "Details"
+msgstr "جزئیات"
+
+msgid "Not run yet."
+msgstr "هنوز اجرا نشده."
+
+msgid "Run a scan"
+msgstr "اجرای اسکن"
+
+msgid "Recent alerts"
+msgstr "هشدارهای اخیر"
+
+msgid "Mark all as read"
+msgstr "همه خوانده شد"
+
+msgid "Open the security log"
+msgstr "باز کردن گزارش امنیتی"
+
+msgid "No alerts."
+msgstr "هشداری نیست."
+
+msgid "Turn off the built-in theme/plugin code editor: add define( 'DISALLOW_FILE_EDIT', true ); to wp-config.php. Attackers with an admin account use it to plant backdoors."
+msgstr "ویرایشگر کد داخلی قالب/افزونه را خاموش کنید: خط define( 'DISALLOW_FILE_EDIT', true ); را به wp-config.php اضافه کنید. مهاجمانی که حساب مدیر دارند از آن برای کاشتن درِ پشتی استفاده می‌کنند."
+
+msgid "Anyone can register on this site (Settings > General > Membership). Turn it off unless you need it."
+msgstr "هر کسی می‌تواند در این سایت ثبت‌نام کند (تنظیمات > عمومی > عضویت). اگر لازم ندارید خاموشش کنید."
+
+msgid "The default role for new users is \"%s\". It should normally be Subscriber."
+msgstr "نقش پیش‌فرض کاربران جدید «%s» است. معمولاً باید «مشترک» باشد."
+
+msgid "For the strongest protection, fix the approved administrators in wp-config.php so a database attack cannot change them: define( 'NFP_LG_ALLOWED_ADMINS', '%s' );"
+msgstr "برای بیشترین امنیت، مدیران تأییدشده را در wp-config.php ثابت کنید تا حمله به دیتابیس نتواند تغییرشان دهد: define( 'NFP_LG_ALLOWED_ADMINS', '%s' );"
+
+msgid "WP_DEBUG is on and errors are shown to visitors. Turn it off on a live site."
+msgstr "WP_DEBUG روشن است و خطاها به بازدیدکنندگان نشان داده می‌شود. روی سایت اصلی خاموشش کنید."
+
+msgid "Recommendations"
+msgstr "پیشنهادها"
+
+msgid "Emergency switches (wp-config.php)"
+msgstr "کلیدهای اضطراری (wp-config.php)"
+
+msgid "If you are ever locked out, add one of these lines to wp-config.php via FTP or the hosting file manager, or rename the plugin folder:"
+msgstr "اگر روزی پشت در ماندید، یکی از این خط‌ها را از طریق FTP یا فایل‌منیجر هاست به wp-config.php اضافه کنید، یا نام پوشه‌ی افزونه را عوض کنید:"
+
+msgid "login at wp-login.php again"
+msgstr "ورود دوباره از wp-login.php"
+
+msgid "stop the administrator guard"
+msgstr "توقف محافظ مدیران"
+
+msgid "Hide wp-login.php"
+msgstr "مخفی کردن wp-login.php"
+
+msgid "Move the login page to a secret address and hide wp-admin from visitors"
+msgstr "صفحه‌ی ورود به یک آدرس مخفی منتقل شود و wp-admin از بازدیدکنندگان پنهان بماند"
+
+msgid "Not available on multisite."
+msgstr "در حالت چندسایته (multisite) در دسترس نیست."
+
+msgid "New login address"
+msgstr "آدرس ورود جدید"
+
+msgid "Letters, numbers and dashes. Avoid easy words like login, admin or your site name."
+msgstr "حروف، اعداد و خط تیره. از کلمات ساده مثل login، admin یا نام سایت استفاده نکنید."
+
+msgid "Visitors to wp-login.php / wp-admin get"
+msgstr "بازدیدکنندگان wp-login.php و wp-admin می‌بینند"
+
+msgid "A plain \"404 Not Found\" page"
+msgstr "یک صفحه‌ی ساده‌ی «404 Not Found»"
+
+msgid "A redirect to the home page"
+msgstr "انتقال به صفحه‌ی اصلی"
+
+msgid "Enable"
+msgstr "فعال‌سازی"
+
+msgid "Lock out IP addresses after repeated failed logins"
+msgstr "قفل کردن IPها پس از ورودهای ناموفق پشت‌سرهم"
+
+msgid "Applies to every login route: login page, XML-RPC, REST application passwords, WooCommerce login form."
+msgstr "روی همه‌ی مسیرهای ورود اعمال می‌شود: صفحه‌ی ورود، XML-RPC، رمزهای برنامه در REST، فرم ورود ووکامرس."
+
+msgid "Rule"
+msgstr "قانون"
+
+msgid "Lock out after"
+msgstr "قفل پس از"
+
+msgid "failures within"
+msgstr "تلاش ناموفق در"
+
+msgid "minutes, for"
+msgstr "دقیقه، به مدت"
+
+msgid "minutes."
+msgstr "دقیقه."
+
+msgid "After"
+msgstr "پس از"
+
+msgid "lockouts in 24 hours, lock out for"
+msgstr "بار قفل در ۲۴ ساعت، قفل به مدت"
+
+msgid "hours."
+msgstr "ساعت."
+
+msgid "Never lock out these IPs"
+msgstr "این IPها هرگز قفل نشوند"
+
+msgid "One IP or CIDR range per line (e.g. 203.0.113.5 or 10.0.0.0/8). Your current IP: %s"
+msgstr "در هر خط یک IP یا بازه‌ی CIDR (مثلاً 203.0.113.5 یا 10.0.0.0/8). IP فعلی شما: %s"
+
+msgid "Read the visitor IP from"
+msgstr "IP بازدیدکننده از کجا خوانده شود"
+
+msgid "REMOTE_ADDR (direct connection — default, safest)"
+msgstr "REMOTE_ADDR (اتصال مستقیم — پیش‌فرض، امن‌ترین)"
+
+msgid "CF-Connecting-IP (site behind Cloudflare)"
+msgstr "CF-Connecting-IP (سایت پشت Cloudflare)"
+
+msgid "X-Forwarded-For (behind a reverse proxy / load balancer)"
+msgstr "X-Forwarded-For (پشت پراکسی معکوس / لودبالانسر)"
+
+msgid "X-Real-IP (behind nginx proxy)"
+msgstr "X-Real-IP (پشت پراکسی nginx)"
+
+msgid "Only change this if the site really is behind that proxy. Otherwise attackers can fake their IP with the header and dodge the lockout."
+msgstr "فقط اگر سایت واقعاً پشت همان پراکسی است این را عوض کنید. وگرنه مهاجم با جعل هدر IP خودش را عوض می‌کند و از قفل فرار می‌کند."
+
+msgid "Locked out right now"
+msgstr "قفل‌شده‌های فعلی"
+
+msgid "Nobody."
+msgstr "هیچ‌کس."
+
+msgid "Last username tried"
+msgstr "آخرین نام کاربری امتحان‌شده"
+
+msgid "Until"
+msgstr "تا"
+
+msgid "long"
+msgstr "طولانی"
+
+msgid "Unlock"
+msgstr "آزاد کردن"
+
+msgid "Only approved users may be administrators"
+msgstr "فقط کاربران تأییدشده می‌توانند مدیر باشند"
+
+msgid "Any other account that gets the administrator role — or any role that can install plugins, edit code, change settings or promote users — loses those rights at once and is demoted to Subscriber. This also catches accounts inserted straight into the database."
+msgstr "هر حساب دیگری که نقش مدیر کل بگیرد — یا هر نقشی که بتواند افزونه نصب کند، کد ویرایش کند، تنظیمات را تغییر دهد یا نقش کاربران را بالا ببرد — فوراً این دسترسی‌ها را از دست می‌دهد و به «مشترک» تنزل پیدا می‌کند. حساب‌هایی که مستقیم در دیتابیس ساخته شوند هم شناسایی می‌شوند."
+
+msgid "When blocking"
+msgstr "هنگام مسدودسازی"
+
+msgid "Also reset the account password to a random one and log it out everywhere"
+msgstr "رمز حساب هم به یک رمز تصادفی تغییر کند و از همه‌جا خارج شود"
+
+msgid "The approved list is fixed in wp-config.php (NFP_LG_ALLOWED_ADMINS) and cannot be changed here."
+msgstr "فهرست تأییدشده در wp-config.php (NFP_LG_ALLOWED_ADMINS) ثابت شده و اینجا قابل تغییر نیست."
+
+msgid "Administrator accounts"
+msgstr "حساب‌های مدیر"
+
+msgid "Username"
+msgstr "نام کاربری"
+
+msgid "E-mail"
+msgstr "ایمیل"
+
+msgid "Registered"
+msgstr "تاریخ ثبت‌نام"
+
+msgid "Role"
+msgstr "نقش"
+
+msgid "Approved"
+msgstr "تأییدشده"
+
+msgid "Waiting for review"
+msgstr "در انتظار بررسی"
+
+msgid "Blocked %1$s (was: %2$s)"
+msgstr "مسدود شده %1$s (قبلاً: %2$s)"
+
+msgid "Not approved"
+msgstr "تأیید نشده"
+
+msgid "Approve & restore role"
+msgstr "تأیید و بازگرداندن نقش"
+
+msgid "Approve"
+msgstr "تأیید"
+
+msgid "Block this administrator? It will be demoted to Subscriber now."
+msgstr "این مدیر مسدود شود؟ همین حالا به «مشترک» تنزل پیدا می‌کند."
+
+msgid "Block"
+msgstr "مسدود کن"
+
+msgid "To add a new administrator: create the user as Administrator (it will be blocked automatically), then click \"Approve & restore role\" here."
+msgstr "برای افزودن مدیر جدید: کاربر را با نقش مدیر کل بسازید (خودکار مسدود می‌شود)، سپس همین‌جا روی «تأیید و بازگرداندن نقش» بزنید."
+
+msgid "Block xmlrpc.php completely"
+msgstr "مسدود کردن کامل xmlrpc.php"
+
+msgid "XML-RPC lets attackers try hundreds of passwords in one request. Leave it blocked unless you use the old WordPress mobile app or Jetpack."
+msgstr "XML-RPC به مهاجم اجازه می‌دهد در یک درخواست صدها رمز را امتحان کند. مسدود بماند مگر اینکه از اپ موبایل قدیمی وردپرس یا Jetpack استفاده کنید."
+
+msgid "Hide usernames from visitors"
+msgstr "پنهان کردن نام‌های کاربری از بازدیدکنندگان"
+
+msgid "Blocks ?author=N scans, the /wp-json/wp/v2/users REST endpoint, author names in oEmbed and the users sitemap. Author archive pages are sent to the home page for visitors."
+msgstr "اسکن ?author=N، مسیر REST /wp-json/wp/v2/users، نام نویسنده در oEmbed و نقشه‌ی سایت کاربران را می‌بندد. صفحات آرشیو نویسنده برای بازدیدکنندگان به صفحه‌ی اصلی می‌روند."
+
+msgid "Login error message"
+msgstr "پیام خطای ورود"
+
+msgid "Show one generic message for wrong username and wrong password"
+msgstr "برای نام کاربری اشتباه و رمز اشتباه یک پیام یکسان نشان داده شود"
+
+msgid "Otherwise WordPress tells attackers which usernames exist."
+msgstr "در غیر این صورت وردپرس به مهاجم می‌گوید کدام نام‌های کاربری وجود دارند."
+
+msgid "Blocked requests (last 30 days)"
+msgstr "درخواست‌های مسدودشده (۳۰ روز اخیر)"
+
+msgid "Nothing blocked yet."
+msgstr "هنوز چیزی مسدود نشده."
+
+msgid "Day"
+msgstr "روز"
+
+msgid "Automatic scan"
+msgstr "اسکن خودکار"
+
+msgid "Scan files automatically"
+msgstr "اسکن خودکار فایل‌ها"
+
+msgid "Hourly"
+msgstr "ساعتی"
+
+msgid "Twice a day"
+msgstr "روزی دو بار"
+
+msgid "Daily"
+msgstr "روزانه"
+
+msgid "Skip these folders"
+msgstr "این پوشه‌ها اسکن نشوند"
+
+msgid "Paths relative to the WordPress folder, one per line (cache folders, backups)."
+msgstr "مسیرها نسبت به پوشه‌ی وردپرس، هر خط یکی (پوشه‌های کش، بکاپ‌ها)."
+
+msgid "Scan now"
+msgstr "اسکن کن"
+
+msgid "Accept all current files as trusted? Only do this after you have checked every change listed below."
+msgstr "همه‌ی فایل‌های فعلی مورد اعتماد پذیرفته شوند؟ فقط بعد از بررسی تک‌تک تغییرات زیر این کار را بکنید."
+
+msgid "Accept current files as trusted"
+msgstr "پذیرفتن فایل‌های فعلی به‌عنوان مورد اعتماد"
+
+msgid "Trusted baseline: %1$d files, created %2$s."
+msgstr "مبنای مورد اعتماد: %1$d فایل، ساخته‌شده در %2$s."
+
+msgid "If the site was ever hacked, the baseline may already contain backdoors. The official-checksum results below do not depend on the baseline, so check them too."
+msgstr "اگر سایت قبلاً هک شده باشد، ممکن است مبنا از همان اول درِ پشتی داشته باشد. نتایج مقایسه با چک‌سام‌های رسمی در پایین به مبنا وابسته نیستند، آن‌ها را هم بررسی کنید."
+
+msgid "No scan yet."
+msgstr "هنوز اسکنی انجام نشده."
+
+msgid "Last scan: %1$s — %2$d files, %3$s s"
+msgstr "آخرین اسکن: %1$s — %2$d فایل، %3$s ثانیه"
+
+msgid "%d change(s) from WordPress plugin/theme updates were accepted automatically."
+msgstr "%d تغییر ناشی از به‌روزرسانی افزونه/قالب توسط وردپرس خودکار پذیرفته شد."
+
+msgid "Code files inside uploads (should be none)"
+msgstr "فایل‌های کد داخل uploads (باید صفر باشد)"
+
+msgid "WordPress core: modified files"
+msgstr "هسته‌ی وردپرس: فایل‌های تغییرکرده"
+
+msgid "WordPress core: unknown extra files"
+msgstr "هسته‌ی وردپرس: فایل‌های اضافه‌ی ناشناس"
+
+msgid "WordPress core: missing files"
+msgstr "هسته‌ی وردپرس: فایل‌های گم‌شده"
+
+msgid "Since baseline: new files"
+msgstr "از زمان مبنا: فایل‌های جدید"
+
+msgid "Since baseline: modified files"
+msgstr "از زمان مبنا: فایل‌های تغییرکرده"
+
+msgid "Since baseline: deleted files"
+msgstr "از زمان مبنا: فایل‌های حذف‌شده"
+
+msgid "Core checksums could not be downloaded from api.wordpress.org, so core files were not verified."
+msgstr "چک‌سام‌های هسته از api.wordpress.org دریافت نشد، پس فایل‌های هسته بررسی نشدند."
+
+msgid "Plugins checked against wordpress.org"
+msgstr "افزونه‌های مقایسه‌شده با wordpress.org"
+
+msgid "Plugin"
+msgstr "افزونه"
+
+msgid "Result"
+msgstr "نتیجه"
+
+msgid "Matches the official files"
+msgstr "با فایل‌های رسمی یکسان است"
+
+msgid "Not on wordpress.org (premium or custom) — covered by the baseline only"
+msgstr "در wordpress.org نیست (پولی یا اختصاصی) — فقط با مبنا پایش می‌شود"
+
+msgid "Differs from the official files"
+msgstr "با فایل‌های رسمی فرق دارد"
+
+msgid "Fix: delete this plugin folder and reinstall it fresh from wordpress.org."
+msgstr "راه‌حل: پوشه‌ی این افزونه را حذف و از wordpress.org دوباره نصب کنید."
+
+msgid "Send alerts to"
+msgstr "ارسال هشدار به"
+
+msgid "Empty = site admin e-mail. Better to set it here: an attacker who changes the site admin e-mail does not change this one."
+msgstr "خالی = ایمیل مدیر سایت. بهتر است اینجا تنظیم شود: اگر مهاجم ایمیل مدیر سایت را عوض کند، این یکی عوض نمی‌شود."
+
+msgid "E-mail me when"
+msgstr "به من ایمیل بزن وقتی"
+
+msgid "All alerts also appear inside WordPress (Overview tab and a notice on admin pages)."
+msgstr "همه‌ی هشدارها داخل وردپرس هم نمایش داده می‌شوند (زبانه‌ی نمای کلی و اعلان در صفحات مدیریت)."
+
+msgid "Keep log entries for"
+msgstr "نگه‌داشتن گزارش‌ها به مدت"
+
+msgid "days"
+msgstr "روز"
+
+msgid "Send a test e-mail"
+msgstr "ارسال ایمیل آزمایشی"
+
+msgid "All events"
+msgstr "همه‌ی رویدادها"
+
+msgid "All levels"
+msgstr "همه‌ی سطوح"
+
+msgid "Username, IP or text"
+msgstr "نام کاربری، IP یا متن"
+
+msgid "Filter"
+msgstr "فیلتر"
+
+msgid "Export CSV"
+msgstr "خروجی CSV"
+
+msgid "Delete all log entries?"
+msgstr "همه‌ی گزارش‌ها حذف شوند؟"
+
+msgid "Clear log"
+msgstr "پاک کردن گزارش"
+
+msgid "Time"
+msgstr "زمان"
+
+msgid "Event"
+msgstr "رویداد"
+
+msgid "User"
+msgstr "کاربر"
+
+msgid "No entries."
+msgstr "موردی نیست."
+
+msgid "Files"
+msgstr "فایل‌ها"
+
+msgid "%d existing administrator is waiting for your review. Approve the ones you know and block the rest."
+msgid_plural "%d existing administrators are waiting for your review. Approve the ones you know and block the rest."
+msgstr[0] "%d مدیر موجود در انتظار بررسی شماست. آن‌هایی را که می‌شناسید تأیید و بقیه را مسدود کنید."
+
+msgid "%d unread alert"
+msgid_plural "%d unread alerts"
+msgstr[0] "%d هشدار خوانده‌نشده"
+
+msgid "User \"%s\" logged in."
+msgstr "کاربر «%s» وارد شد."
+
+msgid "Administrator login from a new IP"
+msgstr "ورود مدیر از یک IP جدید"
+
+msgid "Administrator \"%1$s\" logged in from %2$s for the first time. Browser: %3$s. If this was not you, change the password now."
+msgstr "مدیر «%1$s» برای اولین بار از %2$s وارد شد. مرورگر: %3$s. اگر شما نبودید، همین حالا رمز را عوض کنید."
+
+msgid "User \"%s\" logged out."
+msgstr "کاربر «%s» خارج شد."
+
+msgid "Password reset via e-mail link for \"%s\"."
+msgstr "بازنشانی رمز با لینک ایمیل برای «%s»."
+
+msgid "User \"%1$s\" (ID %2$d) deleted."
+msgstr "کاربر «%1$s» (شناسه %2$d) حذف شد."
+
+msgid "Profile of \"%1$s\" changed: %2$s."
+msgstr "پروفایل «%1$s» تغییر کرد: %2$s."
+
+msgid "Plugin activated: %s"
+msgstr "افزونه فعال شد: %s"
+
+msgid "Plugin activated"
+msgstr "افزونه فعال شد"
+
+msgid "Plugin deactivated: %s"
+msgstr "افزونه غیرفعال شد: %s"
+
+msgid "NFP Login Guard was deactivated"
+msgstr "NFP Login Guard غیرفعال شد"
+
+msgid "Plugin deleted: %s"
+msgstr "افزونه حذف شد: %s"
+
+msgid "Theme switched from \"%1$s\" to \"%2$s\"."
+msgstr "قالب از «%1$s» به «%2$s» تغییر کرد."
+
+msgid "Theme switched"
+msgstr "قالب تغییر کرد"
+
+msgid "Code edited in the %1$s file editor: %2$s"
+msgstr "کد در ویرایشگر فایل %1$s ویرایش شد: %2$s"
+
+msgid "Code edited in the WordPress editor"
+msgstr "کد در ویرایشگر وردپرس ویرایش شد"
+
+msgid "Site setting \"%1$s\" changed from \"%2$s\" to \"%3$s\"."
+msgstr "تنظیم سایت «%1$s» از «%2$s» به «%3$s» تغییر کرد."
+
+msgid "Critical site setting changed"
+msgstr "یک تنظیم حساس سایت تغییر کرد"
+
+msgid "New user account created: %1$s (%2$s), role: %3$s."
+msgstr "حساب کاربری جدید ساخته شد: %1$s (%2$s)، نقش: %3$s."
+
+msgid "It was created as an administrator and has been blocked."
+msgstr "این حساب با نقش مدیر ساخته شده بود و مسدود شد."
+
+msgid "New user account"
+msgstr "حساب کاربری جدید"
+
+msgid "Role of user #%1$d changed from \"%2$s\" to \"%3$s\"."
+msgstr "نقش کاربر #%1$d از «%2$s» به «%3$s» تغییر کرد."
+
+msgid "Blocked unapproved administrator \"%1$s\" (ID %2$d, %3$s). Previous role: %4$s. Trigger: %5$s. The account is now a subscriber, its password was reset and all its sessions were ended. If this is a legitimate admin, approve it in NFP Login Guard > Administrators."
+msgstr "مدیر تأییدنشده‌ی «%1$s» (شناسه %2$d، %3$s) مسدود شد. نقش قبلی: %4$s. علت: %5$s. حساب اکنون «مشترک» است، رمزش بازنشانی شد و همه‌ی نشست‌هایش بسته شد. اگر این مدیر واقعی است، در NFP Login Guard > مدیران تأییدش کنید."
+
+msgid "Unknown administrator blocked"
+msgstr "مدیر ناشناس مسدود شد"
+
+msgid "Administrator \"%1$s\" (ID %2$d) approved."
+msgstr "مدیر «%1$s» (شناسه %2$d) تأیید شد."
+
+msgid "Approval removed from \"%1$s\" (ID %2$d)."
+msgstr "تأیید از «%1$s» (شناسه %2$d) برداشته شد."
+
+msgid "WordPress %1$s of %2$s: %3$s"
+msgstr "وردپرس: %1$s برای %2$s: %3$s"
+
+msgid "New plugin or theme installed"
+msgstr "افزونه یا قالب جدید نصب شد"
+
+msgid "Installed: %s"
+msgstr "نصب‌شده: %s"
+
+msgid "File scan found %d issue(s)."
+msgstr "اسکن فایل‌ها %d مورد پیدا کرد."
+
+msgid "File changes detected"
+msgstr "تغییر در فایل‌ها شناسایی شد"
+
+msgid "File scan clean: %1$d files checked in %2$s s."
+msgstr "اسکن فایل‌ها تمیز بود: %1$d فایل در %2$s ثانیه بررسی شد."
+
+msgid "Error:"
+msgstr "خطا:"
+
+msgid "The username or password is incorrect."
+msgstr "نام کاربری یا رمز عبور اشتباه است."
+
+msgid "Failed login for username \"%s\"."
+msgstr "ورود ناموفق با نام کاربری «%s»."
+
+msgid "IP %1$s locked out for %2$d minutes after repeated failed logins (last username tried: \"%3$s\")."
+msgstr "IP %1$s پس از ورودهای ناموفق پشت‌سرهم به مدت %2$d دقیقه قفل شد (آخرین نام کاربری امتحان‌شده: «%3$s»)."
+
+msgid "Login lockout"
+msgstr "قفل ورود"
+
+msgid "Too many failed login attempts. Please try again in %d minute."
+msgid_plural "Too many failed login attempts. Please try again in %d minutes."
+msgstr[0] "تلاش ناموفق بیش از حد. لطفاً %d دقیقه‌ی دیگر دوباره امتحان کنید."
+
+msgid "An IP address was locked out"
+msgstr "یک IP قفل شد"
+
+msgid "An unknown administrator was blocked"
+msgstr "یک مدیر ناشناس مسدود شد"
+
+msgid "A new user account was created"
+msgstr "یک حساب کاربری جدید ساخته شد"
+
+msgid "A critical site setting was changed (registration, default role, admin e-mail, site URL)"
+msgstr "یک تنظیم حساس سایت تغییر کرد (ثبت‌نام، نقش پیش‌فرض، ایمیل مدیر، آدرس سایت)"
+
+msgid "An administrator logged in from a new IP"
+msgstr "یک مدیر از IP جدید وارد شد"
+
+msgid "A plugin or theme was installed, activated or edited"
+msgstr "افزونه یا قالبی نصب، فعال یا ویرایش شد"
+
+msgid "The file scan found changes"
+msgstr "اسکن فایل‌ها تغییری پیدا کرد"
+
+msgid "Site: %s"
+msgstr "سایت: %s"
+
+msgid "Request IP: %s"
+msgstr "IP درخواست: %s"
+
+msgid "Time (UTC): %s"
+msgstr "زمان (UTC): %s"
+
+msgid "Security log: %s"
+msgstr "گزارش امنیتی: %s"
+
+msgid "NFP Login Guard activated."
+msgstr "NFP Login Guard فعال شد."
+
+msgid "Your new login address"
+msgstr "آدرس ورود جدید شما"
+
+msgid "NFP Login Guard is active. wp-login.php and wp-admin are now hidden from visitors.\n\nYour new login address is:\n%1$s\n\nBookmark it. If you ever lose it, add this line to wp-config.php to switch the hidden login off:\ndefine( 'NFP_LG_DISABLE_LOGIN_URL', true );"
+msgstr "NFP Login Guard فعال است. wp-login.php و wp-admin اکنون از بازدیدکنندگان پنهان هستند.\n\nآدرس ورود جدید شما:\n%1$s\n\nآن را ذخیره کنید. اگر روزی گمش کردید، این خط را به wp-config.php اضافه کنید تا ورود مخفی خاموش شود:\ndefine( 'NFP_LG_DISABLE_LOGIN_URL', true );"

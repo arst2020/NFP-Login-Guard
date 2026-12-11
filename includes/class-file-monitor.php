@@ -1,0 +1,513 @@
+<?php
+/**
+ * File integrity monitor.
+ *
+ *  1. WordPress core files are compared with the official checksums from api.wordpress.org.
+ *  2. Plugins from wordpress.org are compared with their official checksums (downloads.wordpress.org/plugin-checksums).
+ *  3. Everything under wp-content (plugins, themes, mu-plugins, wp-content root) is compared with a local baseline.
+ *  4. Any PHP / executable file inside uploads is listed: uploads should never contain code.
+ *
+ * Changes in a plugin/theme that WordPress itself just updated are accepted automatically.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class NFP_LG_File_Monitor {
+
+	const BASELINE_OPTION = 'nfp_lg_file_baseline';
+	const REPORT_OPTION   = 'nfp_lg_file_report';
+	const UPDATES_OPTION  = 'nfp_lg_recent_updates';
+	const CRON_HOOK       = 'nfp_lg_file_scan';
+	const MAX_FILE_SIZE   = 15728640; // 15 MB.
+
+	public function __construct() {
+		add_action( self::CRON_HOOK, array( __CLASS__, 'run_scan' ) );
+		add_action( 'upgrader_process_complete', array( $this, 'on_upgrade' ), 10, 2 );
+	}
+
+	public static function schedule() {
+		wp_clear_scheduled_hook( self::CRON_HOOK );
+		if ( NFP_LG_Settings::get( 'files_enabled' ) ) {
+			$freq = NFP_LG_Settings::get( 'files_frequency' );
+			if ( ! in_array( $freq, array( 'hourly', 'twicedaily', 'daily' ), true ) ) {
+				$freq = 'twicedaily';
+			}
+			wp_schedule_event( time() + 300, $freq, self::CRON_HOOK );
+		}
+	}
+
+	/* -------------------------------------------------------------------- */
+
+	public function on_upgrade( $upgrader, $extra ) {
+		if ( empty( $extra['type'] ) ) {
+			return;
+		}
+		$dirs = array();
+		if ( 'plugin' === $extra['type'] ) {
+			$items = ! empty( $extra['plugins'] ) ? (array) $extra['plugins'] : array();
+			if ( ! empty( $extra['plugin'] ) ) {
+				$items[] = $extra['plugin'];
+			}
+			if ( empty( $items ) && ! empty( $upgrader->result['destination_name'] ) ) {
+				$items[] = $upgrader->result['destination_name'] . '/';
+			}
+			foreach ( $items as $p ) {
+				$dirs[] = self::rel( WP_PLUGIN_DIR ) . '/' . ( false !== strpos( $p, '/' ) ? dirname( $p ) : $p );
+			}
+		} elseif ( 'theme' === $extra['type'] ) {
+			$items = ! empty( $extra['themes'] ) ? (array) $extra['themes'] : array();
+			if ( ! empty( $extra['theme'] ) ) {
+				$items[] = $extra['theme'];
+			}
+			if ( empty( $items ) && ! empty( $upgrader->result['destination_name'] ) ) {
+				$items[] = $upgrader->result['destination_name'];
+			}
+			foreach ( $items as $t ) {
+				$dirs[] = self::rel( get_theme_root() ) . '/' . $t;
+			}
+		} elseif ( 'translation' === $extra['type'] ) {
+			return;
+		}
+
+		$action = isset( $extra['action'] ) ? $extra['action'] : 'update';
+		NFP_LG_Logger::log(
+			'upgrader',
+			sprintf(
+				/* translators: 1: install|update, 2: type, 3: list */
+				__( 'WordPress %1$s of %2$s: %3$s', 'nfp-login-guard' ),
+				$action,
+				$extra['type'],
+				$dirs ? implode( ', ', $dirs ) : '-'
+			),
+			'install' === $action ? NFP_LG_Logger::WARNING : NFP_LG_Logger::INFO
+		);
+		if ( 'install' === $action ) {
+			NFP_LG_Notifier::alert(
+				'plugin_change',
+				__( 'New plugin or theme installed', 'nfp-login-guard' ),
+				/* translators: %s: list of folders */
+				sprintf( __( 'Installed: %s', 'nfp-login-guard' ), implode( ', ', $dirs ) )
+			);
+		}
+
+		$recent = get_option( self::UPDATES_OPTION, array() );
+		$recent = is_array( $recent ) ? $recent : array();
+		foreach ( $dirs as $d ) {
+			$recent[ $d ] = time();
+		}
+		update_option( self::UPDATES_OPTION, $recent, false );
+	}
+
+	/* -------------------------------------------------------------------- */
+
+	private static function rel( $abs ) {
+		$abs  = wp_normalize_path( $abs );
+		$root = wp_normalize_path( ABSPATH );
+		// Paths outside the WordPress root stay absolute.
+		return 0 === strpos( $abs, $root ) ? ltrim( substr( $abs, strlen( $root ) ), '/' ) : $abs;
+	}
+
+	private static function excludes() {
+		$out = array();
+		foreach ( preg_split( '/[\r\n]+/', (string) NFP_LG_Settings::get( 'files_exclude' ) ) as $line ) {
+			$line = trim( str_replace( '\\', '/', $line ), " /\t" );
+			if ( '' !== $line ) {
+				$out[] = $line;
+			}
+		}
+		return $out;
+	}
+
+	private static function excluded( $rel, array $excludes ) {
+		foreach ( $excludes as $ex ) {
+			if ( $rel === $ex || 0 === strpos( $rel, $ex . '/' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * md5 of every file under $dir (relative path => md5).
+	 */
+	private static function hash_tree( $dir, array $excludes, array &$out ) {
+		if ( ! is_dir( $dir ) ) {
+			return;
+		}
+		try {
+			$it = new RecursiveIteratorIterator(
+				new RecursiveCallbackFilterIterator(
+					new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ),
+					function ( $file ) use ( $excludes ) {
+						if ( $file->isLink() ) {
+							return false;
+						}
+						return ! self::excluded( self::rel( $file->getPathname() ), $excludes );
+					}
+				),
+				RecursiveIteratorIterator::LEAVES_ONLY,
+				RecursiveIteratorIterator::CATCH_GET_CHILD
+			);
+			foreach ( $it as $file ) {
+				if ( ! $file->isFile() ) {
+					continue;
+				}
+				$rel = self::rel( $file->getPathname() );
+				$out[ $rel ] = $file->getSize() > self::MAX_FILE_SIZE ? 'size:' . $file->getSize() . ':' . $file->getMTime() : (string) md5_file( $file->getPathname() );
+			}
+		} catch ( Exception $e ) {
+			NFP_LG_Logger::log( 'file_scan_error', $e->getMessage(), NFP_LG_Logger::WARNING );
+		}
+	}
+
+	/** Current state of wp-content code areas. */
+	private static function snapshot() {
+		$excludes = self::excludes();
+		$uploads  = wp_upload_dir( null, false );
+		$excludes[] = self::rel( $uploads['basedir'] ); // Uploads are handled separately.
+		$excludes[] = self::rel( WP_CONTENT_DIR . '/languages' );
+		$excludes[] = self::rel( WP_CONTENT_DIR . '/upgrade' );
+
+		$files = array();
+		self::hash_tree( WP_PLUGIN_DIR, $excludes, $files );
+		if ( defined( 'WPMU_PLUGIN_DIR' ) ) {
+			self::hash_tree( WPMU_PLUGIN_DIR, $excludes, $files );
+		}
+		self::hash_tree( get_theme_root(), $excludes, $files );
+		// Loose files in wp-content root (object-cache.php, advanced-cache.php, db.php ...).
+		foreach ( (array) glob( trailingslashit( WP_CONTENT_DIR ) . '*', GLOB_NOSORT ) as $f ) {
+			if ( is_file( $f ) && ! is_link( $f ) ) {
+				$files[ self::rel( $f ) ] = (string) md5_file( $f );
+			}
+		}
+		ksort( $files );
+		return $files;
+	}
+
+	public static function build_baseline() {
+		update_option(
+			self::BASELINE_OPTION,
+			array(
+				'time'  => time(),
+				'files' => self::snapshot(),
+			),
+			false
+		);
+		update_option( self::UPDATES_OPTION, array(), false );
+	}
+
+	/* -------------------------------------------------------------------- */
+
+	/** Compare core files with api.wordpress.org checksums. */
+	private static function check_core() {
+		global $wp_version, $wp_local_package;
+		require_once ABSPATH . 'wp-admin/includes/update.php';
+
+		$result = array(
+			'checked'  => false,
+			'modified' => array(),
+			'missing'  => array(),
+			'unknown'  => array(),
+		);
+		$locale    = isset( $wp_local_package ) ? $wp_local_package : 'en_US';
+		$checksums = get_core_checksums( $wp_version, $locale );
+		if ( ! $checksums && 'en_US' !== $locale ) {
+			$checksums = get_core_checksums( $wp_version, 'en_US' );
+		}
+		if ( ! is_array( $checksums ) ) {
+			return $result;
+		}
+		$result['checked'] = true;
+
+		$optional = array( 'wp-config-sample.php', 'readme.html', 'license.txt', 'wp-content/plugins/hello.php', 'wp-content/plugins/akismet/' );
+		foreach ( $checksums as $file => $md5 ) {
+			if ( 0 === strpos( $file, 'wp-content/' ) ) {
+				continue; // Themes/plugins bundled with core may be removed or updated.
+			}
+			$path = ABSPATH . $file;
+			if ( ! file_exists( $path ) ) {
+				if ( ! in_array( $file, $optional, true ) ) {
+					$result['missing'][] = $file;
+				}
+				continue;
+			}
+			if ( md5_file( $path ) !== $md5 ) {
+				$result['modified'][] = $file;
+			}
+		}
+
+		// Files in wp-admin / wp-includes that core does not ship.
+		$found = array();
+		self::hash_tree( ABSPATH . 'wp-admin', array(), $found );
+		self::hash_tree( ABSPATH . WPINC, array(), $found );
+		foreach ( array_keys( $found ) as $rel ) {
+			if ( ! isset( $checksums[ $rel ] ) ) {
+				$result['unknown'][] = $rel;
+			}
+		}
+		// Unexpected PHP files in the site root.
+		$root_known = array( 'wp-config.php' );
+		foreach ( (array) glob( ABSPATH . '*.php', GLOB_NOSORT ) as $f ) {
+			$rel = self::rel( $f );
+			if ( ! isset( $checksums[ $rel ] ) && ! in_array( $rel, $root_known, true ) ) {
+				$result['unknown'][] = $rel;
+			}
+		}
+		return $result;
+	}
+
+	/** Compare wordpress.org plugins with their official checksums. */
+	private static function check_plugins() {
+		if ( ! function_exists( 'get_plugins' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/plugin.php';
+		}
+		$out = array();
+		foreach ( get_plugins() as $file => $data ) {
+			if ( false === strpos( $file, '/' ) || empty( $data['Version'] ) ) {
+				continue;
+			}
+			$slug = dirname( $file );
+			$sums = self::plugin_checksums( $slug, $data['Version'] );
+			if ( null === $sums ) {
+				$out[ $slug ] = array( 'status' => 'unverifiable' );
+				continue;
+			}
+			$modified = array();
+			$extra    = array();
+			$base     = trailingslashit( WP_PLUGIN_DIR ) . $slug . '/';
+			foreach ( $sums as $rel => $info ) {
+				$path = $base . $rel;
+				if ( ! file_exists( $path ) ) {
+					continue;
+				}
+				$expected = isset( $info['md5'] ) ? (array) $info['md5'] : array();
+				if ( $expected && ! in_array( md5_file( $path ), $expected, true ) ) {
+					$modified[] = $rel;
+				}
+			}
+			$local = array();
+			self::hash_tree( $base, array(), $local );
+			$prefix = self::rel( $base );
+			foreach ( array_keys( $local ) as $rel ) {
+				$short = substr( $rel, strlen( $prefix ) );
+				if ( ! isset( $sums[ $short ] ) && preg_match( '/\.(php\d?|phtml|phar|pht|inc)$/i', $short ) ) {
+					$extra[] = $short;
+				}
+			}
+			$out[ $slug ] = array(
+				'status'   => ( $modified || $extra ) ? 'modified' : 'ok',
+				'version'  => $data['Version'],
+				'modified' => $modified,
+				'extra'    => $extra,
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * @return array|null file => array(md5, sha256), or null when not on wordpress.org.
+	 */
+	private static function plugin_checksums( $slug, $version ) {
+		$key    = 'nfp_lg_pcs_' . md5( $slug . '|' . $version );
+		$cached = get_transient( $key );
+		if ( false !== $cached ) {
+			return 'none' === $cached ? null : $cached;
+		}
+		$res = wp_remote_get( 'https://downloads.wordpress.org/plugin-checksums/' . rawurlencode( $slug ) . '/' . rawurlencode( $version ) . '.json', array( 'timeout' => 15 ) );
+		if ( is_wp_error( $res ) ) {
+			return null; // Network problem; try again next scan.
+		}
+		$body = json_decode( wp_remote_retrieve_body( $res ), true );
+		if ( 200 !== wp_remote_retrieve_response_code( $res ) || empty( $body['files'] ) ) {
+			set_transient( $key, 'none', WEEK_IN_SECONDS );
+			return null;
+		}
+		set_transient( $key, $body['files'], WEEK_IN_SECONDS );
+		return $body['files'];
+	}
+
+	/** Empty "Silence is golden" index.php files that many plugins drop into uploads. */
+	private static function is_silence_file( $path ) {
+		if ( 'index.php' !== basename( $path ) || ! is_file( $path ) || filesize( $path ) > 120 ) {
+			return false;
+		}
+		$code = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		return (bool) preg_match( '#^\s*<\?php\s*(//[^\n]*|/\*.*?\*/|\#[^\n]*)?\s*(\?>)?\s*$#s', $code );
+	}
+
+	/** Executable files inside uploads. */
+	private static function uploads_code() {
+		$uploads = wp_upload_dir( null, false );
+		$files   = array();
+		self::hash_tree( $uploads['basedir'], self::excludes(), $files );
+		$out = array();
+		foreach ( $files as $rel => $md5 ) {
+			if ( preg_match( '/\.(php\d?|phtml|phar|pht|phps|cgi|pl|py|sh|asp|aspx|jsp)$/i', $rel ) || preg_match( '/\.php\./i', basename( $rel ) ) ) {
+				if ( self::is_silence_file( 0 === strpos( $rel, '/' ) ? $rel : ABSPATH . $rel ) ) {
+					continue;
+				}
+				$out[ $rel ] = $md5;
+			}
+		}
+		return $out;
+	}
+
+	/* -------------------------------------------------------------------- */
+
+	/**
+	 * Full scan. Saves a report and raises an alert when something new turns up.
+	 */
+	public static function run_scan() {
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 600 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+		}
+		$started = microtime( true );
+
+		$baseline = get_option( self::BASELINE_OPTION );
+		if ( ! is_array( $baseline ) || empty( $baseline['files'] ) ) {
+			self::build_baseline();
+			$baseline = get_option( self::BASELINE_OPTION );
+		}
+
+		$current  = self::snapshot();
+		$old      = $baseline['files'];
+		$recent   = get_option( self::UPDATES_OPTION, array() );
+		$recent   = is_array( $recent ) ? $recent : array();
+
+		$changes  = array(
+			'added'    => array(),
+			'modified' => array(),
+			'deleted'  => array(),
+		);
+		$accepted = 0;
+		$in_recent_update = function ( $rel ) use ( $recent ) {
+			foreach ( array_keys( $recent ) as $dir ) {
+				$dir = rtrim( $dir, '/' );
+				if ( $rel === $dir || 0 === strpos( $rel, $dir . '/' ) ) {
+					return true;
+				}
+			}
+			return false;
+		};
+
+		foreach ( $current as $rel => $md5 ) {
+			if ( ! isset( $old[ $rel ] ) ) {
+				$type = 'added';
+			} elseif ( $old[ $rel ] !== $md5 ) {
+				$type = 'modified';
+			} else {
+				continue;
+			}
+			if ( $in_recent_update( $rel ) ) {
+				$old[ $rel ] = $md5;
+				$accepted++;
+			} else {
+				$changes[ $type ][] = $rel;
+			}
+		}
+		foreach ( array_keys( $old ) as $rel ) {
+			if ( ! isset( $current[ $rel ] ) ) {
+				if ( $in_recent_update( $rel ) ) {
+					unset( $old[ $rel ] );
+					$accepted++;
+				} else {
+					$changes['deleted'][] = $rel;
+				}
+			}
+		}
+
+		// Fold changes made by WordPress updates into the baseline.
+		if ( $accepted ) {
+			ksort( $old );
+			update_option(
+				self::BASELINE_OPTION,
+				array(
+					'time'  => $baseline['time'],
+					'files' => $old,
+				),
+				false
+			);
+		}
+		update_option( self::UPDATES_OPTION, array(), false );
+
+		$report = array(
+			'time'          => time(),
+			'duration'      => round( microtime( true ) - $started, 1 ),
+			'baseline_time' => $baseline['time'],
+			'files_total'   => count( $current ),
+			'changes'       => $changes,
+			'accepted'      => $accepted,
+			'core'          => self::check_core(),
+			'plugins'       => self::check_plugins(),
+			'uploads_code'  => array_keys( self::uploads_code() ),
+		);
+
+		$previous = get_option( self::REPORT_OPTION, array() );
+		update_option( self::REPORT_OPTION, $report, false );
+
+		$issues = self::issue_lines( $report );
+		$hash   = md5( wp_json_encode( $issues ) );
+		$prev_hash = is_array( $previous ) && isset( $previous['issues_hash'] ) ? $previous['issues_hash'] : '';
+		$report['issues_hash'] = $hash;
+		update_option( self::REPORT_OPTION, $report, false );
+
+		if ( $issues ) {
+			$summary = implode( "\n", array_slice( $issues, 0, 60 ) ) . ( count( $issues ) > 60 ? "\n…" : '' );
+			NFP_LG_Logger::log(
+				'file_changes',
+				/* translators: %d: number of findings */
+				sprintf( __( 'File scan found %d issue(s).', 'nfp-login-guard' ), count( $issues ) ),
+				NFP_LG_Logger::CRITICAL,
+				array( 'issues' => array_slice( $issues, 0, 200 ) )
+			);
+			if ( $hash !== $prev_hash ) {
+				NFP_LG_Notifier::alert( 'file_changes', __( 'File changes detected', 'nfp-login-guard' ), $summary );
+			}
+		} else {
+			NFP_LG_Logger::log(
+				'file_scan',
+				/* translators: 1: number of files, 2: seconds */
+				sprintf( __( 'File scan clean: %1$d files checked in %2$s s.', 'nfp-login-guard' ), count( $current ), $report['duration'] ),
+				NFP_LG_Logger::INFO
+			);
+		}
+		return $report;
+	}
+
+	/** Flat list of human-readable findings. */
+	public static function issue_lines( array $report ) {
+		$lines = array();
+		foreach ( array( 'added', 'modified', 'deleted' ) as $t ) {
+			foreach ( (array) ( $report['changes'][ $t ] ?? array() ) as $f ) {
+				$lines[] = strtoupper( $t ) . ': ' . $f;
+			}
+		}
+		foreach ( array( 'modified', 'missing', 'unknown' ) as $t ) {
+			foreach ( (array) ( $report['core'][ $t ] ?? array() ) as $f ) {
+				$lines[] = 'CORE ' . strtoupper( $t ) . ': ' . $f;
+			}
+		}
+		foreach ( (array) ( $report['plugins'] ?? array() ) as $slug => $p ) {
+			foreach ( (array) ( $p['modified'] ?? array() ) as $f ) {
+				$lines[] = 'PLUGIN MODIFIED: ' . $slug . '/' . $f;
+			}
+			foreach ( (array) ( $p['extra'] ?? array() ) as $f ) {
+				$lines[] = 'PLUGIN EXTRA FILE: ' . $slug . '/' . $f;
+			}
+		}
+		foreach ( (array) ( $report['uploads_code'] ?? array() ) as $f ) {
+			$lines[] = 'CODE IN UPLOADS: ' . $f;
+		}
+		return $lines;
+	}
+
+	public static function report() {
+		$r = get_option( self::REPORT_OPTION, array() );
+		return is_array( $r ) ? $r : array();
+	}
+
+	public static function baseline_info() {
+		$b = get_option( self::BASELINE_OPTION );
+		return is_array( $b ) ? array( 'time' => $b['time'], 'count' => count( $b['files'] ) ) : null;
+	}
+}
