@@ -81,6 +81,51 @@ class NFP_LG_Notifier {
 		update_option( self::ALERTS_OPTION, array_slice( $alerts, 0, self::MAX_ALERTS ), false );
 	}
 
+	/** Weekly summary e-mail (opt-in). */
+	public static function weekly_digest() {
+		global $wpdb;
+		if ( ! NFP_LG_Settings::get( 'weekly_digest' ) ) {
+			return;
+		}
+		$table  = NFP_LG_Logger::table();
+		$since  = gmdate( 'Y-m-d H:i:s', time() - WEEK_IN_SECONDS );
+		$counts = $wpdb->get_results( $wpdb->prepare( "SELECT event, COUNT(*) AS n FROM {$table} WHERE created_gmt >= %s GROUP BY event", $since ), OBJECT_K ); // phpcs:ignore WordPress.DB
+		$n      = function ( $e ) use ( $counts ) {
+			return isset( $counts[ $e ] ) ? (int) $counts[ $e ]->n : 0;
+		};
+		$report = NFP_LG_File_Monitor::report();
+		$sus    = $report ? count( NFP_LG_File_Monitor::suspect_files( $report ) ) : 0;
+		$health = class_exists( 'NFP_LG_Admin_Page' ) ? NFP_LG_Admin_Page::health() : null;
+
+		$lines = array(
+			/* translators: %d: count */
+			sprintf( __( 'Attacks blocked by the firewall: %d', 'nfp-login-guard' ), $n( 'waf_blocked' ) ),
+			/* translators: %d: count */
+			sprintf( __( 'Requests the firewall would have blocked (learning mode): %d', 'nfp-login-guard' ), $n( 'waf_logged' ) ),
+			/* translators: %d: count */
+			sprintf( __( 'Failed logins: %d', 'nfp-login-guard' ), $n( 'login_failed' ) ),
+			/* translators: %d: count */
+			sprintf( __( 'IP lockouts: %d', 'nfp-login-guard' ), $n( 'lockout' ) ),
+			/* translators: %d: count */
+			sprintf( __( 'Unknown administrators blocked: %d', 'nfp-login-guard' ), $n( 'admin_blocked' ) ),
+			/* translators: %d: count */
+			sprintf( __( 'Suspicious files in the last scan: %d', 'nfp-login-guard' ), $sus ),
+		);
+		if ( $health ) {
+			/* translators: %d: score */
+			$lines[] = sprintf( __( 'Security score: %d / 100', 'nfp-login-guard' ), $health['score'] );
+			foreach ( array_slice( $health['items'], 0, 5 ) as $it ) {
+				$lines[] = '- ' . $it[1];
+			}
+		}
+		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		wp_mail(
+			NFP_LG_Settings::notify_email(),
+			sprintf( '[%s] %s', $site, __( 'Weekly security summary', 'nfp-login-guard' ) ),
+			implode( "\n", $lines ) . "\n\n" . admin_url( 'admin.php?page=nfp-login-guard' )
+		);
+	}
+
 	public static function panel_alerts() {
 		$alerts = get_option( self::ALERTS_OPTION, array() );
 		return is_array( $alerts ) ? $alerts : array();

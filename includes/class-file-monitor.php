@@ -140,6 +140,11 @@ class NFP_LG_File_Monitor {
 		if ( 'wp-config.php' === $name ) {
 			return true;
 		}
+		if ( NFP_LG_Firewall::LOADER === $name && is_file( $path ) && filesize( $path ) < 2048 ) {
+			$code = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			return false !== strpos( $code, 'NFP Login Guard firewall loader' )
+				&& ! preg_match( '/\b(eval|assert|base64_decode|gzinflate|str_rot13|system|exec|shell_exec|passthru|curl_|file_get_contents|fopen)\b|\$_(GET|POST|REQUEST|COOKIE|SERVER)/i', $code );
+		}
 		if ( 'wordfence-waf.php' === $name && is_file( $path ) && filesize( $path ) < 1024 ) {
 			$code = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 			return false !== strpos( $code, "wp-content/plugins/wordfence/waf/bootstrap.php" )

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       NFP Login Guard
  * Description:       Hides the login URL, limits failed logins, blocks unknown administrator accounts, hardens XML-RPC and user enumeration, watches files for changes, quarantines suspicious files with optional AI analysis, runs a web application firewall and malware-signature scans, and keeps a security log.
- * Version:           2.0.0
+ * Version:           2.1.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            nfpsmart
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NFP_LG_VERSION', '2.0.0' );
+define( 'NFP_LG_VERSION', '2.1.0' );
 define( 'NFP_LG_DB_VERSION', '1' );
 define( 'NFP_LG_FILE', __FILE__ );
 define( 'NFP_LG_DIR', plugin_dir_path( __FILE__ ) );
@@ -44,9 +44,8 @@ require_once NFP_LG_DIR . 'includes/class-signatures.php';
 require_once NFP_LG_DIR . 'includes/class-activity.php';
 require_once NFP_LG_DIR . 'includes/class-plugin.php';
 
-if ( is_admin() ) {
-	require_once NFP_LG_DIR . 'admin/class-admin-page.php';
-}
+// Loaded everywhere (the weekly e-mail uses its health check); hooks are added only in wp-admin.
+require_once NFP_LG_DIR . 'admin/class-admin-page.php';
 
 register_activation_hook( __FILE__, array( 'NFP_LG_Plugin', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'NFP_LG_Plugin', 'deactivate' ) );

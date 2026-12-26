@@ -10,6 +10,11 @@ class NFP_LG_Hardening {
 	const STATS_OPTION = 'nfp_lg_block_stats';
 
 	public function __construct() {
+		// Code editor off without touching wp-config.php (a constant there wins either way).
+		if ( NFP_LG_Settings::get( 'disable_file_edit' ) && ! defined( 'DISALLOW_FILE_EDIT' ) ) {
+			define( 'DISALLOW_FILE_EDIT', true );
+		}
+
 		if ( NFP_LG_Settings::get( 'disable_xmlrpc' ) ) {
 			add_filter( 'xmlrpc_enabled', '__return_false' );
 			add_filter( 'xmlrpc_methods', '__return_empty_array', 9999 );

@@ -39,6 +39,7 @@ class NFP_LG_Settings {
 			'disable_xmlrpc'      => 1,
 			'block_enumeration'   => 1,
 			'generic_login_error' => 1,
+			'disable_file_edit'   => 0,
 
 			// File monitor.
 			'files_enabled'       => 1,
@@ -78,6 +79,7 @@ class NFP_LG_Settings {
 			'log_retention_days'  => 90,
 
 			// Notifications.
+			'weekly_digest'       => 0,
 			'notify_email'        => '',
 			'notify_events'       => array( 'lockout', 'admin_blocked', 'file_changes', 'plugin_change', 'admin_new_ip', 'user_created', 'critical_option' ),
 		);

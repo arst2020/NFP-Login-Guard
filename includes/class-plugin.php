@@ -21,6 +21,7 @@ class NFP_LG_Plugin {
 		add_action( 'init', array( $this, 'load_textdomain' ), 0 );
 		add_action( 'plugins_loaded', array( $this, 'maybe_upgrade_db' ), 5 );
 		add_action( 'nfp_lg_daily', array( 'NFP_LG_Logger', 'purge_old' ) );
+		add_action( 'nfp_lg_weekly_digest', array( 'NFP_LG_Notifier', 'weekly_digest' ) );
 
 		new NFP_LG_Login_URL();
 		new NFP_LG_Limit_Login();
@@ -57,6 +58,9 @@ class NFP_LG_Plugin {
 		}
 		if ( ! wp_next_scheduled( 'nfp_lg_daily' ) ) {
 			wp_schedule_event( time() + 120, 'daily', 'nfp_lg_daily' );
+		}
+		if ( ! wp_next_scheduled( 'nfp_lg_weekly_digest' ) ) {
+			wp_schedule_event( strtotime( 'next monday 07:00' ) ?: time() + WEEK_IN_SECONDS, 'weekly', 'nfp_lg_weekly_digest' );
 		}
 		if ( ! wp_next_scheduled( 'nfp_lg_sig_update' ) ) {
 			wp_schedule_event( time() + 180, 'weekly', 'nfp_lg_sig_update' );
@@ -109,6 +113,7 @@ class NFP_LG_Plugin {
 		wp_clear_scheduled_hook( 'nfp_lg_daily' );
 		wp_clear_scheduled_hook( NFP_LG_File_Monitor::CRON_HOOK );
 		wp_clear_scheduled_hook( 'nfp_lg_sig_update' );
+		wp_clear_scheduled_hook( 'nfp_lg_weekly_digest' );
 		wp_clear_scheduled_hook( 'nfp_lg_sig_continue' );
 		// A deactivated plugin must not keep filtering requests through auto_prepend_file.
 		if ( NFP_LG_Settings::get( 'waf_installed' ) ) {
