@@ -42,6 +42,10 @@ class NFP_LG_File_Monitor {
 		if ( empty( $extra['type'] ) ) {
 			return;
 		}
+		// Nothing was written: e.g. an uploaded zip whose folder already exists (WordPress then asks to replace).
+		if ( empty( $extra['bulk'] ) && ( ( isset( $upgrader->skin->result ) && is_wp_error( $upgrader->skin->result ) ) || ( is_object( $upgrader ) && property_exists( $upgrader, 'result' ) && ( ! $upgrader->result || is_wp_error( $upgrader->result ) ) ) ) ) {
+			return;
+		}
 		$dirs = array();
 		if ( 'plugin' === $extra['type'] ) {
 			$items = ! empty( $extra['plugins'] ) ? (array) $extra['plugins'] : array();
@@ -52,6 +56,7 @@ class NFP_LG_File_Monitor {
 				$items[] = $upgrader->result['destination_name'] . '/';
 			}
 			foreach ( $items as $p ) {
+				$p      = rtrim( (string) $p, '/' );
 				$dirs[] = self::rel( WP_PLUGIN_DIR ) . '/' . ( false !== strpos( $p, '/' ) ? dirname( $p ) : $p );
 			}
 		} elseif ( 'theme' === $extra['type'] ) {
@@ -70,6 +75,10 @@ class NFP_LG_File_Monitor {
 		}
 
 		$action = isset( $extra['action'] ) ? $extra['action'] : 'update';
+		// "Replace current with uploaded" is an install over an existing plugin/theme: really an update.
+		if ( 'install' === $action && ! empty( $upgrader->skin->overwrite ) ) {
+			$action = 'update';
+		}
 		NFP_LG_Logger::log(
 			'upgrader',
 			sprintf(
@@ -82,9 +91,11 @@ class NFP_LG_File_Monitor {
 			'install' === $action ? NFP_LG_Logger::WARNING : NFP_LG_Logger::INFO
 		);
 		if ( 'install' === $action ) {
+			$names = array_map( 'basename', $dirs );
 			NFP_LG_Notifier::alert(
 				'plugin_change',
-				__( 'New plugin or theme installed', 'nfp-login-guard' ),
+				/* translators: %s: plugin/theme folder names */
+				$names ? sprintf( __( 'New plugin or theme installed: %s', 'nfp-login-guard' ), implode( ', ', $names ) ) : __( 'New plugin or theme installed', 'nfp-login-guard' ),
 				/* translators: %s: list of folders */
 				sprintf( __( 'Installed: %s', 'nfp-login-guard' ), implode( ', ', $dirs ) )
 			);

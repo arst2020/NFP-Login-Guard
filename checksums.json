@@ -1,5 +1,5 @@
 {
-"version": "2.1.5",
+"version": "2.1.6",
 "files": {
 ".gitignore": "3b26a52e46c55157a168ef244be034d0",
 "admin/class-admin-page.php": "d118e2b96a332ed9ae416fc4bb19a48f",
@@ -16,7 +16,7 @@
 "includes/class-activity.php": "3aaac9884e4ae7df7118198e935f1b3d",
 "includes/class-admin-guard.php": "6db77beaedfd826ba4f4886ca8cffe9a",
 "includes/class-ai.php": "fedf2649f8bf24b9b0492f8df4c8069a",
-"includes/class-file-monitor.php": "013ad794a31135166d94c80420da0920",
+"includes/class-file-monitor.php": "47ed378a0dccf6d3f3e3bad0c059e34b",
 "includes/class-firewall.php": "8ae678540c75b60c0a20a1a46fc93c38",
 "includes/class-hardening.php": "87d133854dfe953e80beb216cce4b73a",
 "includes/class-heuristics.php": "b177278699122ac423a907cc28dbc65c",
@@ -29,10 +29,10 @@
 "includes/class-settings.php": "6c0352efb7b457ffaef5bf39bf18d2f1",
 "includes/class-signatures.php": "2e950cdbe6888c60c8e6ee5e95e5a5c3",
 "includes/class-utils.php": "c55a394baedeb7c621ad7345db01408c",
-"languages/nfp-login-guard-fa_IR.mo": "9c9f75b167449312f9f955021983e99f",
-"languages/nfp-login-guard-fa_IR.po": "70d55f570e9b3b7b9076d8238cd21e81",
-"nfp-login-guard.php": "ddb296ae1302de0e824d698218363ac5",
-"readme.txt": "d81603f450d078313be667ad46c0cf9a",
+"languages/nfp-login-guard-fa_IR.mo": "5b116cb08a78e5d7352b55fcc93e5c38",
+"languages/nfp-login-guard-fa_IR.po": "f3fcb0ee9a438641a2100c7de689352f",
+"nfp-login-guard.php": "52a17522759e0e251eda39b9e3ba6615",
+"readme.txt": "547aeb1279648b94d23ac877f00f79fd",
 "uninstall.php": "120455e8fba5a7c0d99d4946952d4149",
 "waf/bootstrap.php": "11adc2e9936b87340ddc07768fd53b44",
 "waf/engine.php": "a8634c80f807120b4644908f7140c129"

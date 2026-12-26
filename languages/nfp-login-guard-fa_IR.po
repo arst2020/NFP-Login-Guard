@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: NFP Login Guard 2.1.5\n"
+"Project-Id-Version: NFP Login Guard 2.1.6\n"
 "Language: fa_IR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1626,3 +1626,6 @@ msgstr "%s فایل گم‌شده"
 
 msgid "Core files missing"
 msgstr "فایل‌های گم‌شده‌ی هسته"
+
+msgid "New plugin or theme installed: %s"
+msgstr "افزونه یا قالب جدید نصب شد: %s"
