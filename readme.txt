@@ -4,7 +4,7 @@ Tags: security, firewall, malware scanner, hide login, limit login attempts
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.1.4
+Stable tag: 2.1.5
 License: GPLv2 or later
 
 Firewall, malware scanner with public signatures, hidden login address, failed-login limit, unknown-administrator blocking, file integrity monitor, quarantine and a security log.
@@ -68,6 +68,10 @@ A small loader file, nfp-lg-waf.php, stays in the site root after uninstalling (
 * Author archive pages are redirected to the home page for visitors while "Hide usernames" is on.
 
 == Changelog ==
+
+= 2.1.5 =
+* Checkboxes and bulk actions (trust, AI analysis, quarantine) in the scan table.
+* The core count in "Checks" ignores files already quarantined or removed; missing core files are listed with a restore button.
 
 = 2.1.4 =
 * New scan filter "AI: clean ≥95%" with a button to trust those files in one go. Only new/changed files with no signature or pattern match qualify; each file is logged.

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: NFP Login Guard 2.1.4\n"
+"Project-Id-Version: NFP Login Guard 2.1.5\n"
 "Language: fa_IR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1581,3 +1581,48 @@ msgstr "فایل به پیشنهاد هوش مصنوعی مورد اعتماد �
 
 msgid "Files marked as trusted. Each one is recorded in the security log."
 msgstr "فایل‌ها مورد اعتماد علامت خوردند. هر کدام در گزارش امنیتی ثبت شد."
+
+msgid "Select at least one file."
+msgstr "دست‌کم یک فایل انتخاب کنید."
+
+msgid "AI analysis is not enabled."
+msgstr "تحلیل با هوش مصنوعی فعال نیست."
+
+msgid "Choose an action."
+msgstr "یک کار انتخاب کنید."
+
+msgid "%s files marked as trusted."
+msgstr "%s فایل مورد اعتماد علامت خورد."
+
+msgid "%s files moved to quarantine."
+msgstr "%s فایل به قرنطینه رفت."
+
+msgid "%s files analysed by AI."
+msgstr "%s فایل با هوش مصنوعی تحلیل شد."
+
+msgid "%s skipped (not applicable to these files, already analysed, or over the limit of 20 per run)."
+msgstr "%s مورد رد شد (این کار برایشان کاربرد ندارد، قبلاً تحلیل شده‌اند، یا از سقف ۲۰ فایل در هر بار بیشتر بودند)."
+
+msgid "Select all"
+msgstr "انتخاب همه"
+
+msgid "Bulk action…"
+msgstr "کار گروهی…"
+
+msgid "Apply this action to the selected files?"
+msgstr "این کار روی فایل‌های انتخاب‌شده انجام شود؟"
+
+msgid "Apply"
+msgstr "اجرا"
+
+msgid "Select"
+msgstr "انتخاب"
+
+msgid "%s selected"
+msgstr "%s انتخاب شده"
+
+msgid "%s missing"
+msgstr "%s فایل گم‌شده"
+
+msgid "Core files missing"
+msgstr "فایل‌های گم‌شده‌ی هسته"

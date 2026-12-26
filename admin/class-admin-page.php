@@ -133,9 +133,10 @@ class NFP_LG_Admin_Page {
 		$do = isset( $_REQUEST['do'] ) ? sanitize_key( $_REQUEST['do'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		check_admin_referer( 'nfp_lg_' . $do );
 
-		$tab  = 'dashboard';
-		$msg  = 'saved';
-		$hash = '';
+		$tab   = 'dashboard';
+		$msg   = 'saved';
+		$hash  = '';
+		$extra = array();
 
 		switch ( $do ) {
 			case 'dismiss_slug':
@@ -205,6 +206,22 @@ class NFP_LG_Admin_Page {
 				NFP_LG_Logger::log( 'baseline', __( 'File baseline rebuilt: current files accepted as trusted.', 'nfp-login-guard' ), NFP_LG_Logger::WARNING );
 				NFP_LG_File_Monitor::run_scan();
 				$msg = 'baseline';
+				break;
+
+			case 'bulk':
+				$tab   = 'scan';
+				$files = array_slice( array_map( 'strval', (array) wp_unslash( $_POST['files'] ?? array() ) ), 0, 300 ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+				$op    = sanitize_key( $_POST['bulk_op'] ?? '' );
+				$res   = $this->bulk( $op, $files );
+				if ( is_wp_error( $res ) ) {
+					$msg = 'err:' . $res->get_error_message();
+				} else {
+					$msg   = 'bulk_' . $op;
+					$extra = array( 'nfp_n' => $res[0], 'nfp_s' => $res[1] );
+				}
+				if ( isset( $_POST['grp'] ) ) {
+					$extra['grp'] = sanitize_key( $_POST['grp'] );
+				}
 				break;
 
 			case 'trust_ai':
@@ -376,8 +393,83 @@ class NFP_LG_Admin_Page {
 		}
 
 		$args = 0 === strpos( $msg, 'err:' ) ? array( 'nfp_err' => rawurlencode( substr( $msg, 4, 400 ) ) ) : array( 'nfp_msg' => $msg );
+		$args = array_merge( $extra, $args );
 		wp_safe_redirect( self::url( $tab, $args ) . ( $hash ? '#' . $hash : '' ) );
 		exit;
+	}
+
+	/**
+	 * Apply one action to several files from the scan table.
+	 *
+	 * @return array|WP_Error [done, skipped]
+	 */
+	private function bulk( $op, array $files ) {
+		if ( ! $files ) {
+			return new WP_Error( 'nfp_lg_bulk', __( 'Select at least one file.', 'nfp-login-guard' ) );
+		}
+		$suspects = NFP_LG_File_Monitor::suspect_files( NFP_LG_File_Monitor::report() );
+		$heur     = (array) ( NFP_LG_File_Monitor::report()['heuristics'] ?? array() );
+		$done     = 0;
+		$skipped  = 0;
+		switch ( $op ) {
+			case 'trust':
+				$ok = array();
+				foreach ( $files as $f ) {
+					// Trust only applies to the baseline; malware hits and official-file mismatches need a real fix.
+					if ( in_array( $suspects[ $f ] ?? '', array( 'added', 'modified' ), true ) && empty( $heur[ $f ] ) ) {
+						$ok[] = $f;
+					} else {
+						$skipped++;
+					}
+				}
+				$res = NFP_LG_File_Monitor::trust_files( $ok );
+				if ( is_wp_error( $res ) ) {
+					return $res;
+				}
+				$done = $res;
+				break;
+
+			case 'quarantine':
+				foreach ( $files as $f ) {
+					if ( ! isset( $suspects[ $f ] ) || 'core_modified' === $suspects[ $f ] ) {
+						$skipped++;
+						continue;
+					}
+					$res = NFP_LG_Quarantine::quarantine( $f, 'manual' );
+					is_wp_error( $res ) ? $skipped++ : $done++;
+				}
+				break;
+
+			case 'ai':
+				if ( ! NFP_LG_AI::enabled() ) {
+					return new WP_Error( 'nfp_lg_bulk', __( 'AI analysis is not enabled.', 'nfp-login-guard' ) );
+				}
+				if ( function_exists( 'set_time_limit' ) ) {
+					@set_time_limit( 900 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				}
+				$errors = 0;
+				foreach ( $files as $f ) {
+					$abs = NFP_LG_Utils::abs_path( $f );
+					if ( $done >= 20 || ! $abs || NFP_LG_Utils::is_protected_file( $abs ) || NFP_LG_AI::result_for( $f ) ) {
+						$skipped++;
+						continue;
+					}
+					$res = NFP_LG_AI::analyze( $f, self::ai_context( $f ) );
+					if ( is_wp_error( $res ) ) {
+						if ( ++$errors >= 2 ) {
+							return $res;
+						}
+						$skipped++;
+						continue;
+					}
+					$done++;
+				}
+				break;
+
+			default:
+				return new WP_Error( 'nfp_lg_bulk', __( 'Choose an action.', 'nfp-login-guard' ) );
+		}
+		return array( $done, $skipped );
 	}
 
 	/**
@@ -849,6 +941,27 @@ class NFP_LG_Admin_Page {
 			'waf_removed'   => array( 'success', __( 'Firewall loader removed. The firewall still runs inside the plugin unless you switch it off.', 'nfp-login-guard' ) ),
 			'waf_allowed'   => array( 'success', __( 'Exception added: this rule no longer fires on that address.', 'nfp-login-guard' ) ),
 		);
+		if ( 0 === strpos( $msg, 'bulk_' ) ) {
+			$n    = absint( $_GET['nfp_n'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+			$skip = absint( $_GET['nfp_s'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
+			$what = array(
+				/* translators: %s: count */
+				'bulk_trust'      => __( '%s files marked as trusted.', 'nfp-login-guard' ),
+				/* translators: %s: count */
+				'bulk_quarantine' => __( '%s files moved to quarantine.', 'nfp-login-guard' ),
+				/* translators: %s: count */
+				'bulk_ai'         => __( '%s files analysed by AI.', 'nfp-login-guard' ),
+			);
+			if ( isset( $what[ $msg ] ) ) {
+				$text = sprintf( $what[ $msg ], self::num( $n ) );
+				if ( $skip ) {
+					/* translators: %s: count */
+					$text .= ' ' . sprintf( __( '%s skipped (not applicable to these files, already analysed, or over the limit of 20 per run).', 'nfp-login-guard' ), self::num( $skip ) );
+				}
+				echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( $text ) . '</p></div>';
+			}
+			return;
+		}
 		if ( isset( $map[ $msg ] ) ) {
 			echo '<div class="notice notice-' . esc_attr( $map[ $msg ][0] ) . ' is-dismissible"><p>' . esc_html( $map[ $msg ][1] ) . '</p></div>';
 		}
@@ -1050,7 +1163,13 @@ class NFP_LG_Admin_Page {
 		}
 		$sus     = NFP_LG_File_Monitor::suspect_files( $r );
 		$sigs    = (array) ( $r['signatures'] ?? array() );
-		$core_ok = ! empty( $r['core']['checked'] ) && empty( $r['core']['modified'] ) && empty( $r['core']['unknown'] ) && empty( $r['core']['missing'] );
+		// Only files that still exist: quarantined or deleted ones are no longer a problem.
+		$alive    = function ( $list ) {
+			return array_values( array_filter( (array) $list, function ( $f ) { return (bool) NFP_LG_Utils::abs_path( $f ); } ) );
+		};
+		$core_mod = $alive( $r['core']['modified'] ?? array() );
+		$core_unk = $alive( $r['core']['unknown'] ?? array() );
+		$core_ok  = ! empty( $r['core']['checked'] ) && ! $core_mod && ! $core_unk && empty( $r['core']['missing'] );
 
 		echo '<section class="nfp-grid">';
 		echo '<div class="nfp-stat ' . ( $sigs ? 'bad' : '' ) . '"><div class="lbl">' . esc_html__( 'Known malware', 'nfp-login-guard' ) . '</div><div class="big" style="color:' . ( $sigs ? 'var(--bad)' : 'var(--ok)' ) . '">' . esc_html( self::num( count( $sigs ) ) ) . '</div></div>';
@@ -1078,7 +1197,7 @@ class NFP_LG_Admin_Page {
 		$unver    = count( $plugins ) - $verified - count( $modified );
 		$meta     = NFP_LG_Signatures::meta();
 		$rows     = array(
-			array( __( 'WordPress core vs. official checksums', 'nfp-login-guard' ), empty( $r['core']['checked'] ) ? array( 'muted', __( 'Not checked', 'nfp-login-guard' ) ) : ( $core_ok ? array( 'ok', __( 'Clean', 'nfp-login-guard' ) ) : array( 'bad', self::num( count( (array) $r['core']['modified'] ) + count( (array) $r['core']['unknown'] ) ) ) ) ),
+			array( __( 'WordPress core vs. official checksums', 'nfp-login-guard' ), empty( $r['core']['checked'] ) ? array( 'muted', __( 'Not checked', 'nfp-login-guard' ) ) : ( $core_ok ? array( 'ok', __( 'Clean', 'nfp-login-guard' ) ) : array( 'bad', ( $core_mod || $core_unk ) ? self::num( count( $core_mod ) + count( $core_unk ) ) : sprintf( /* translators: %s: count */ __( '%s missing', 'nfp-login-guard' ), self::num( count( (array) $r['core']['missing'] ) ) ) ) ) ),
 			/* translators: %d: count */
 			array( sprintf( __( '%d plugins vs. wordpress.org', 'nfp-login-guard' ), $verified + count( $modified ) ), $modified ? array( 'bad', implode( ', ', $modified ) ) : array( 'ok', __( 'Clean', 'nfp-login-guard' ) ) ),
 			/* translators: %d: count */
@@ -1092,6 +1211,15 @@ class NFP_LG_Admin_Page {
 		echo '<div>';
 		foreach ( $rows as $row ) {
 			echo '<div class="nfp-kv"><span>' . esc_html( $row[0] ) . '</span><strong style="color:' . esc_attr( $colors[ $row[1][0] ] ) . ';text-align:end">' . esc_html( $row[1][1] ) . '</strong></div>';
+		}
+		$core_missing = (array) ( $r['core']['missing'] ?? array() );
+		$core_missing = array_values( array_filter( $core_missing, function ( $f ) { return ! file_exists( ABSPATH . $f ); } ) );
+		if ( $core_missing ) {
+			echo '<details class="nfp-kv" style="display:block"><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:12px"><span>' . esc_html__( 'Core files missing', 'nfp-login-guard' ) . '</span><strong style="color:var(--bad)">' . esc_html( self::num( count( $core_missing ) ) ) . '</strong></summary><div style="padding-top:8px">';
+			foreach ( array_slice( $core_missing, 0, 50 ) as $f ) {
+				echo '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0"><code class="small">' . esc_html( $f ) . '</code>' . self::btn( __( 'Restore official', 'nfp-login-guard' ), self::action_url( 'restore_core', array( 'file' => $f ) ), 'sm' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+			}
+			echo '</div></details>';
 		}
 		if ( $removed ) {
 			/* translators: 1: folders, 2: files */
@@ -1167,17 +1295,28 @@ class NFP_LG_Admin_Page {
 		$labels = self::reason_labels();
 		$vnames = array( 'malicious' => __( 'Malicious', 'nfp-login-guard' ), 'suspicious' => __( 'Suspicious', 'nfp-login-guard' ), 'clean' => __( 'Clean', 'nfp-login-guard' ) );
 		$vcols  = array( 'malicious' => 'var(--bad)', 'suspicious' => 'var(--warn)', 'clean' => 'var(--ok)' );
-		echo '<div class="nfp-scroll"><table class="nfp-table"><thead><tr><th scope="col" style="width:36%">' . esc_html__( 'File', 'nfp-login-guard' ) . '</th><th scope="col" style="width:22%">' . esc_html__( 'Why', 'nfp-login-guard' ) . '</th><th scope="col" style="width:24%">' . esc_html__( 'AI verdict', 'nfp-login-guard' ) . '</th><th scope="col" style="width:18%">' . esc_html__( 'Action', 'nfp-login-guard' ) . '</th></tr></thead><tbody>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" id="nfp-bulk"><input type="hidden" name="action" value="nfp_lg"><input type="hidden" name="do" value="bulk"><input type="hidden" name="grp" value="' . esc_attr( $filter ) . '">';
+		wp_nonce_field( 'nfp_lg_bulk' );
+		echo '<div class="nfp-bulkbar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid var(--line)">';
+		echo '<label class="small" style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="nfp-bulk-all"> ' . esc_html__( 'Select all', 'nfp-login-guard' ) . '</label>';
+		echo '<span class="muted small" id="nfp-bulk-count"></span><span style="flex:1"></span>';
+		echo '<select name="bulk_op" required><option value="">' . esc_html__( 'Bulk action…', 'nfp-login-guard' ) . '</option><option value="trust">' . esc_html__( 'Trust', 'nfp-login-guard' ) . '</option>';
+		if ( NFP_LG_AI::enabled() ) {
+			echo '<option value="ai">' . esc_html__( 'Analyse with AI', 'nfp-login-guard' ) . '</option>';
+		}
+		echo '<option value="quarantine">' . esc_html__( 'Quarantine', 'nfp-login-guard' ) . '</option></select>';
+		echo '<button type="submit" class="nfp-btn sm p" data-confirm="' . esc_attr__( 'Apply this action to the selected files?', 'nfp-login-guard' ) . '">' . esc_html__( 'Apply', 'nfp-login-guard' ) . '</button></div>';
+		echo '<div class="nfp-scroll"><table class="nfp-table"><thead><tr><th scope="col" style="width:32px"><span class="screen-reader-text">' . esc_html__( 'Select', 'nfp-login-guard' ) . '</span></th><th scope="col" style="width:36%">' . esc_html__( 'File', 'nfp-login-guard' ) . '</th><th scope="col" style="width:22%">' . esc_html__( 'Why', 'nfp-login-guard' ) . '</th><th scope="col" style="width:24%">' . esc_html__( 'AI verdict', 'nfp-login-guard' ) . '</th><th scope="col" style="width:18%">' . esc_html__( 'Action', 'nfp-login-guard' ) . '</th></tr></thead><tbody>';
 		$n = 0;
 		foreach ( $show as $rel => $reason ) {
 			if ( ++$n > 300 ) {
 				/* translators: %d: count */
-				echo '<tr><td colspan="4">' . esc_html( sprintf( __( '… and %d more. Fix the ones above first, then scan again.', 'nfp-login-guard' ), count( $show ) - 300 ) ) . '</td></tr>';
+				echo '<tr><td colspan="5">' . esc_html( sprintf( __( '… and %d more. Fix the ones above first, then scan again.', 'nfp-login-guard' ), count( $show ) - 300 ) ) . '</td></tr>';
 				break;
 			}
 			$abs       = NFP_LG_Utils::abs_path( $rel );
 			$protected = $abs && NFP_LG_Utils::is_protected_file( $abs );
-			echo '<tr><td><div style="display:flex;flex-direction:column;gap:3px"><code>' . esc_html( $rel ) . '</code><span class="muted small">';
+			echo '<tr><td>' . ( $protected ? '' : '<input type="checkbox" class="nfp-bulk-cb" name="files[]" value="' . esc_attr( $rel ) . '" aria-label="' . esc_attr( $rel ) . '">' ) . '</td><td><div style="display:flex;flex-direction:column;gap:3px"><code>' . esc_html( $rel ) . '</code><span class="muted small">';
 			if ( $abs ) {
 				echo esc_html( size_format( filesize( $abs ) ) . ' · ' . wp_date( 'Y-m-d H:i', filemtime( $abs ) ) );
 			} else {
@@ -1223,7 +1362,24 @@ class NFP_LG_Admin_Page {
 			}
 			echo '</div></td></tr>';
 		}
-		echo '</tbody></table></div></section>';
+		echo '</tbody></table></div></form>';
+		?>
+		<script>
+		(function(){
+			var f=document.getElementById('nfp-bulk'); if(!f){return;}
+			var all=document.getElementById('nfp-bulk-all'), cnt=document.getElementById('nfp-bulk-count');
+			var boxes=function(){return f.querySelectorAll('.nfp-bulk-cb');};
+			var upd=function(){var n=f.querySelectorAll('.nfp-bulk-cb:checked').length; cnt.textContent=n?(<?php echo wp_json_encode( __( '%s selected', 'nfp-login-guard' ) ); ?>).replace('%s',n.toLocaleString(document.documentElement.lang||undefined)):'';};
+			all.addEventListener('change',function(){boxes().forEach(function(b){b.checked=all.checked;});upd();});
+			f.addEventListener('change',function(e){if(e.target.classList.contains('nfp-bulk-cb')){upd();}});
+			f.addEventListener('submit',function(e){
+				if(!f.querySelectorAll('.nfp-bulk-cb:checked').length){e.preventDefault();return;}
+				var b=f.querySelector('[data-confirm]'); if(b&&!window.confirm(b.getAttribute('data-confirm'))){e.preventDefault();}
+			});
+		})();
+		</script>
+		<?php
+		echo '</section>';
 	}
 
 	private function render_quarantine() {
