@@ -101,6 +101,18 @@ class NFP_LG_Firewall {
 	}
 
 	/** Atomic write of wp-content/nfp-lg-data/waf/config.php. */
+	/**
+	 * The mode the engine actually runs with (read from its config file), or '' if unreadable.
+	 */
+	public static function engine_mode() {
+		$file = self::waf_dir() . 'config.php';
+		if ( ! is_readable( $file ) ) {
+			return '';
+		}
+		$cfg = include $file;
+		return is_array( $cfg ) && isset( $cfg['mode'] ) ? (string) $cfg['mode'] : '';
+	}
+
 	public static function write_config() {
 		NFP_LG_Settings::flush_cache();
 		$file = self::waf_dir() . 'config.php';

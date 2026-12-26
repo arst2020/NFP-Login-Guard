@@ -676,6 +676,12 @@ class NFP_LG_Admin_Page {
 		} elseif ( 'learning' === $mode ) {
 			$items[] = array( 'warn', __( 'The firewall is in learning mode', 'nfp-login-guard' ), __( 'Review its events, then switch to Protect.', 'nfp-login-guard' ), __( 'Review events', 'nfp-login-guard' ), self::url( 'firewall' ) );
 		}
+		if ( 'off' !== $mode && NFP_LG_Firewall::engine_mode() !== $mode ) {
+			NFP_LG_Firewall::write_config();
+			if ( NFP_LG_Firewall::engine_mode() !== $mode ) {
+				$items[] = array( 'bad', __( 'The firewall cannot save its settings file', 'nfp-login-guard' ), __( 'The engine still runs with old settings. Make wp-content/nfp-lg-data/waf/ writable.', 'nfp-login-guard' ), __( 'Firewall', 'nfp-login-guard' ), self::url( 'firewall' ) );
+			}
+		}
 		if ( 'off' !== $mode && ! NFP_LG_Firewall::prepend_active() ) {
 			$items[] = array( 'warn', __( 'The firewall runs only inside the plugin', 'nfp-login-guard' ), __( 'Install the loader so it runs before WordPress.', 'nfp-login-guard' ), __( 'Install', 'nfp-login-guard' ), self::url( 'firewall' ) );
 		}

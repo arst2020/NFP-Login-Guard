@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: NFP Login Guard 2.1.1\n"
+"Project-Id-Version: NFP Login Guard 2.1.2\n"
 "Language: fa_IR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1539,3 +1539,9 @@ msgstr "اگر خودتان حذفشان کرده‌اید، فایل‌های �
 
 msgid "Plugin/theme folders removed since baseline"
 msgstr "پوشه‌های افزونه/پوسته که از زمان مبنا حذف شده‌اند"
+
+msgid "The firewall cannot save its settings file"
+msgstr "فایروال نمی‌تواند فایل تنظیماتش را ذخیره کند"
+
+msgid "The engine still runs with old settings. Make wp-content/nfp-lg-data/waf/ writable."
+msgstr "موتور هنوز با تنظیمات قبلی کار می‌کند. پوشه‌ی wp-content/nfp-lg-data/waf/ را قابل نوشتن کنید."
