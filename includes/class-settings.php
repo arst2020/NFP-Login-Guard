@@ -43,7 +43,16 @@ class NFP_LG_Settings {
 			// File monitor.
 			'files_enabled'       => 1,
 			'files_frequency'     => 'twicedaily', // hourly | twicedaily | daily.
+			'files_deep'          => 1, // Pattern-scan every PHP file, not only changed ones.
 			'files_exclude'       => "wp-content/cache\nwp-content/upgrade\nwp-content/uploads/cache",
+
+			// AI analysis.
+			'ai_enabled'          => 0,
+			'ai_consent'          => 0,
+			'ai_provider'         => 'anthropic', // anthropic | openai | custom.
+			'ai_model'            => '',
+			'ai_endpoint'         => '',
+			'ai_key'              => '', // Encrypted.
 
 			// Log.
 			'log_retention_days'  => 90,

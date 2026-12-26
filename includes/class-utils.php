@@ -102,6 +102,42 @@ class NFP_LG_Utils {
 		return self::ip_in_list( $ip, self::parse_ip_list( NFP_LG_Settings::get( 'ip_whitelist' ) ) );
 	}
 
+	/**
+	 * Turn a path from a scan report into a real absolute path, but only if it is a
+	 * file inside the WordPress folder or wp-content (no ../ tricks, no symlinks out).
+	 *
+	 * @return string|false
+	 */
+	public static function abs_path( $rel ) {
+		$rel = str_replace( "\0", '', (string) $rel );
+		if ( '' === $rel ) {
+			return false;
+		}
+		$candidate = ( 0 === strpos( $rel, '/' ) || preg_match( '#^[A-Za-z]:[\\\\/]#', $rel ) ) ? $rel : ABSPATH . $rel;
+		$real      = realpath( $candidate );
+		if ( false === $real || ! is_file( $real ) ) {
+			return false;
+		}
+		$real  = wp_normalize_path( $real );
+		$roots = array_filter( array( realpath( ABSPATH ), realpath( WP_CONTENT_DIR ) ) );
+		foreach ( $roots as $root ) {
+			$root = trailingslashit( wp_normalize_path( $root ) );
+			if ( 0 === strpos( $real, $root ) ) {
+				return $real;
+			}
+		}
+		return false;
+	}
+
+	/** Files that must never be shown, sent out or moved by the plugin. */
+	public static function is_protected_file( $abs ) {
+		$abs = wp_normalize_path( $abs );
+		if ( 'wp-config.php' === basename( $abs ) ) {
+			return true;
+		}
+		return 0 === strpos( $abs, wp_normalize_path( NFP_LG_DIR ) );
+	}
+
 	public static function user_agent() {
 		return isset( $_SERVER['HTTP_USER_AGENT'] ) ? substr( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ), 0, 255 ) : '';
 	}

@@ -100,7 +100,7 @@ class NFP_LG_File_Monitor {
 
 	/* -------------------------------------------------------------------- */
 
-	private static function rel( $abs ) {
+	public static function rel( $abs ) {
 		$abs  = wp_normalize_path( $abs );
 		$root = wp_normalize_path( ABSPATH );
 		// Paths outside the WordPress root stay absolute.
@@ -127,6 +127,27 @@ class NFP_LG_File_Monitor {
 		return false;
 	}
 
+	/** PHP error logs written by the host; never code, only noise. */
+	public static function ignored_name( $name ) {
+		return in_array( strtolower( $name ), array( 'error_log', 'php_errorlog', 'php_error.log', '.ds_store', 'thumbs.db' ), true );
+	}
+
+	/**
+	 * Files in the site root that are known and harmless, checked by content, not just name.
+	 */
+	public static function known_root_file( $path ) {
+		$name = basename( $path );
+		if ( 'wp-config.php' === $name ) {
+			return true;
+		}
+		if ( 'wordfence-waf.php' === $name && is_file( $path ) && filesize( $path ) < 1024 ) {
+			$code = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			return false !== strpos( $code, "wp-content/plugins/wordfence/waf/bootstrap.php" )
+				&& ! preg_match( '/\b(eval|assert|base64_decode|gzinflate|str_rot13|system|exec|shell_exec|passthru|curl_|file_get_contents|fopen)\b|\$_(GET|POST|REQUEST|COOKIE|SERVER)/i', $code );
+		}
+		return false;
+	}
+
 	/**
 	 * md5 of every file under $dir (relative path => md5).
 	 */
@@ -139,7 +160,7 @@ class NFP_LG_File_Monitor {
 				new RecursiveCallbackFilterIterator(
 					new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ),
 					function ( $file ) use ( $excludes ) {
-						if ( $file->isLink() ) {
+						if ( $file->isLink() || ( $file->isFile() && self::ignored_name( $file->getFilename() ) ) ) {
 							return false;
 						}
 						return ! self::excluded( self::rel( $file->getPathname() ), $excludes );
@@ -246,10 +267,9 @@ class NFP_LG_File_Monitor {
 			}
 		}
 		// Unexpected PHP files in the site root.
-		$root_known = array( 'wp-config.php' );
 		foreach ( (array) glob( ABSPATH . '*.php', GLOB_NOSORT ) as $f ) {
 			$rel = self::rel( $f );
-			if ( ! isset( $checksums[ $rel ] ) && ! in_array( $rel, $root_known, true ) ) {
+			if ( ! isset( $checksums[ $rel ] ) && ! self::known_root_file( $f ) ) {
 				$result['unknown'][] = $rel;
 			}
 		}
@@ -371,6 +391,12 @@ class NFP_LG_File_Monitor {
 
 		$current  = self::snapshot();
 		$old      = $baseline['files'];
+		// Baselines made by 1.0.0 still list host error logs; drop them so they do not show as deleted.
+		foreach ( array_keys( $old ) as $rel ) {
+			if ( self::ignored_name( basename( $rel ) ) ) {
+				unset( $old[ $rel ] );
+			}
+		}
 		$recent   = get_option( self::UPDATES_OPTION, array() );
 		$recent   = is_array( $recent ) ? $recent : array();
 
@@ -430,17 +456,40 @@ class NFP_LG_File_Monitor {
 		}
 		update_option( self::UPDATES_OPTION, array(), false );
 
+		// Whole plugin/theme folders that are gone: one line per folder instead of thousands.
+		$removed_dirs = array();
+		$still_deleted = array();
+		foreach ( $changes['deleted'] as $rel ) {
+			$top = self::top_folder( $rel );
+			if ( $top && ! is_dir( ABSPATH . $top ) ) {
+				$removed_dirs[ $top ] = isset( $removed_dirs[ $top ] ) ? $removed_dirs[ $top ] + 1 : 1;
+			} else {
+				$still_deleted[] = $rel;
+			}
+		}
+		$changes['deleted'] = $still_deleted;
+
 		$report = array(
 			'time'          => time(),
 			'duration'      => round( microtime( true ) - $started, 1 ),
 			'baseline_time' => $baseline['time'],
 			'files_total'   => count( $current ),
 			'changes'       => $changes,
+			'removed_dirs'  => $removed_dirs,
 			'accepted'      => $accepted,
 			'core'          => self::check_core(),
 			'plugins'       => self::check_plugins(),
 			'uploads_code'  => array_keys( self::uploads_code() ),
 		);
+		$report['deep'] = array();
+		if ( NFP_LG_Settings::get( 'files_deep' ) ) {
+			$roots = array();
+			foreach ( (array) glob( ABSPATH . '*.php', GLOB_NOSORT ) as $f ) {
+				$roots[] = self::rel( $f );
+			}
+			$report['deep'] = NFP_LG_Heuristics::deep_scan( array_merge( array_keys( $current ), $roots, $report['uploads_code'] ) );
+		}
+		$report['heuristics'] = NFP_LG_Heuristics::scan_files( self::suspect_files( $report ) ) + $report['deep'];
 
 		$previous = get_option( self::REPORT_OPTION, array() );
 		update_option( self::REPORT_OPTION, $report, false );
@@ -474,6 +523,50 @@ class NFP_LG_File_Monitor {
 		return $report;
 	}
 
+	/** wp-content/plugins/foo/... => wp-content/plugins/foo (same for themes, mu-plugins). */
+	public static function top_folder( $rel ) {
+		if ( preg_match( '#^(wp-content/(?:plugins|themes|mu-plugins)/[^/]+)/#', $rel, $m ) ) {
+			return $m[1];
+		}
+		return '';
+	}
+
+	/**
+	 * Every file the report flags, with the reason (relative path => reason key).
+	 * Deleted and missing files are left out: there is nothing to open.
+	 */
+	public static function suspect_files( array $report ) {
+		$out = array();
+		foreach ( (array) ( $report['uploads_code'] ?? array() ) as $f ) {
+			$out[ $f ] = 'uploads_code';
+		}
+		foreach ( (array) ( $report['core']['modified'] ?? array() ) as $f ) {
+			$out[ $f ] = 'core_modified';
+		}
+		foreach ( (array) ( $report['core']['unknown'] ?? array() ) as $f ) {
+			$out[ $f ] = 'core_unknown';
+		}
+		foreach ( (array) ( $report['plugins'] ?? array() ) as $slug => $p ) {
+			$base = self::rel( trailingslashit( WP_PLUGIN_DIR ) . $slug ) . '/';
+			foreach ( (array) ( $p['modified'] ?? array() ) as $f ) {
+				$out[ $base . $f ] = 'plugin_modified';
+			}
+			foreach ( (array) ( $p['extra'] ?? array() ) as $f ) {
+				$out[ $base . $f ] = 'plugin_extra';
+			}
+		}
+		foreach ( array_keys( (array) ( $report['deep'] ?? array() ) ) as $f ) {
+			$out += array( $f => 'pattern' );
+		}
+		foreach ( (array) ( $report['changes']['added'] ?? array() ) as $f ) {
+			$out += array( $f => 'added' );
+		}
+		foreach ( (array) ( $report['changes']['modified'] ?? array() ) as $f ) {
+			$out += array( $f => 'modified' );
+		}
+		return $out;
+	}
+
 	/** Flat list of human-readable findings. */
 	public static function issue_lines( array $report ) {
 		$lines = array();
@@ -495,8 +588,16 @@ class NFP_LG_File_Monitor {
 				$lines[] = 'PLUGIN EXTRA FILE: ' . $slug . '/' . $f;
 			}
 		}
+		foreach ( (array) ( $report['removed_dirs'] ?? array() ) as $dir => $n ) {
+			$lines[] = 'FOLDER REMOVED: ' . $dir . ' (' . (int) $n . ' files)';
+		}
 		foreach ( (array) ( $report['uploads_code'] ?? array() ) as $f ) {
 			$lines[] = 'CODE IN UPLOADS: ' . $f;
+		}
+		foreach ( (array) ( $report['heuristics'] ?? array() ) as $f => $rules ) {
+			if ( $rules ) {
+				$lines[] = 'MALWARE PATTERN (' . implode( ', ', $rules ) . '): ' . $f;
+			}
 		}
 		return $lines;
 	}

@@ -4,7 +4,7 @@ Tags: security, login, hide login, limit login attempts, admin protection
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 
 Hidden login address, failed-login limit, unknown-administrator blocking, XML-RPC and user-enumeration hardening, file integrity monitor and a security log.
@@ -16,6 +16,9 @@ Hidden login address, failed-login limit, unknown-administrator blocking, XML-RP
 * **Administrator guard** – only approved users may hold administrator-level capabilities. Any other admin (created through a vulnerable plugin, promoted, or inserted straight into the database) loses its rights at once, is demoted to Subscriber, gets a random password and is logged out. Approve & restore with one click.
 * **Hardening** – XML-RPC off, ?author= scans / REST users endpoint / users sitemap / oEmbed author hidden, one generic login error.
 * **File monitor** – WordPress core vs. official checksums, wordpress.org plugins vs. official checksums, wp-content vs. a local baseline, any PHP file in uploads. Plugin/theme updates are accepted automatically.
+* **Malware patterns** – every PHP file is checked for common webshell, backdoor and injection patterns, including files already in the baseline.
+* **Quarantine & repair** – move a suspicious file into a locked folder (restorable), view its code with suspicious lines highlighted, replace a modified core file with the official copy (verified by checksum).
+* **AI second opinion (optional, off by default)** – send a flagged file to Anthropic Claude, OpenAI or any OpenAI-compatible API with your own key and see a verdict and explanation next to the file.
 * **Security log & alerts** – logins, lockouts, users, roles, plugins, themes, code-editor edits, critical options; e-mail alerts and admin notices; CSV export.
 * Persian (fa_IR) translation included.
 
@@ -34,8 +37,32 @@ Hidden login address, failed-login limit, unknown-administrator blocking, XML-RP
 
 Or rename the plugin folder over FTP.
 
+== External services ==
+
+This plugin connects to these services. Nothing personal about visitors is sent.
+
+* **api.wordpress.org** – official WordPress core checksums, during file scans. [Terms](https://wordpress.org/about/privacy/)
+* **downloads.wordpress.org** – official checksums of plugins hosted on wordpress.org, during file scans (plugin slug and version are sent).
+* **core.svn.wordpress.org** – the official copy of a core file, only when you click "Restore official".
+* **AI analysis (optional, off by default)** – only after you enable it, accept the notice and enter your own API key. When you click "Analyse with AI", the content of that file (with values that look like passwords or keys masked; wp-config.php is never sent), its path and the scan findings are sent to the provider you chose:
+  * Anthropic – api.anthropic.com – [Terms](https://www.anthropic.com/legal/commercial-terms), [Privacy](https://www.anthropic.com/legal/privacy)
+  * OpenAI – api.openai.com – [Terms](https://openai.com/policies/terms-of-use), [Privacy](https://openai.com/policies/privacy-policy)
+  * Any OpenAI-compatible address you enter yourself – that provider's terms apply.
+
 == Notes ==
 
 * Single-site only for the hidden login (multisite: the other modules work).
 * If the site is behind Cloudflare or a reverse proxy, set "Read the visitor IP from" accordingly.
 * Author archive pages are redirected to the home page for visitors while "Hide usernames" is on.
+
+== Changelog ==
+
+= 1.1.0 =
+* Full malware-pattern scan of every PHP file.
+* Quarantine with restore and permanent delete; code viewer with highlighted lines.
+* Restore modified core files from the official copy, verified by checksum.
+* Optional AI analysis: Anthropic, OpenAI or any OpenAI-compatible API, own key, opt-in.
+* Less scan noise: host error_log files ignored, Wordfence's wordfence-waf.php recognised, removed plugin/theme folders shown as one line.
+
+= 1.0.0 =
+* First release.
