@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       NFP Login Guard
  * Description:       Hides the login URL, limits failed logins, blocks unknown administrator accounts, hardens XML-RPC and user enumeration, watches files for changes, quarantines suspicious files with optional AI analysis, runs a web application firewall and malware-signature scans, and keeps a security log.
- * Version:           2.1.2
+ * Version:           2.1.3
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Author:            nfpsmart
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NFP_LG_VERSION', '2.1.2' );
+define( 'NFP_LG_VERSION', '2.1.3' );
 define( 'NFP_LG_DB_VERSION', '1' );
 define( 'NFP_LG_FILE', __FILE__ );
 define( 'NFP_LG_DIR', plugin_dir_path( __FILE__ ) );

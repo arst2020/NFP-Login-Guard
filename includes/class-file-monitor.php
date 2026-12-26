@@ -127,6 +127,55 @@ class NFP_LG_File_Monitor {
 		return false;
 	}
 
+	/** Relative path of this plugin's own folder, with a trailing slash. */
+	public static function own_dir() {
+		return self::rel( NFP_LG_DIR );
+	}
+
+	/** md5 list shipped with this release (checksums.json), or null. */
+	public static function own_manifest() {
+		static $m = false;
+		if ( false === $m ) {
+			$m    = null;
+			$file = NFP_LG_DIR . 'checksums.json';
+			if ( is_readable( $file ) ) {
+				$data = json_decode( (string) file_get_contents( $file ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+				if ( is_array( $data ) && ! empty( $data['files'] ) && ( $data['version'] ?? '' ) === NFP_LG_VERSION ) {
+					$m = $data['files'];
+				}
+			}
+		}
+		return $m;
+	}
+
+	/**
+	 * Mark one file as trusted: its current content becomes part of the baseline.
+	 */
+	public static function trust_file( $rel ) {
+		$rel = ltrim( wp_normalize_path( (string) $rel ), '/' );
+		$b   = get_option( self::BASELINE_OPTION );
+		if ( '' === $rel || ! is_array( $b ) || ! isset( $b['files'] ) ) {
+			return new WP_Error( 'nfp_lg_trust', __( 'No baseline yet. Run a scan first.', 'nfp-login-guard' ) );
+		}
+		$abs = NFP_LG_Utils::abs_path( $rel );
+		if ( $abs && is_file( $abs ) ) {
+			$b['files'][ $rel ] = (string) md5_file( $abs );
+		} else {
+			unset( $b['files'][ $rel ] );
+		}
+		update_option( self::BASELINE_OPTION, $b, false );
+		$r = get_option( self::REPORT_OPTION, array() );
+		if ( is_array( $r ) && isset( $r['changes'] ) ) {
+			foreach ( array( 'added', 'modified', 'deleted' ) as $t ) {
+				$r['changes'][ $t ] = array_values( array_diff( (array) ( $r['changes'][ $t ] ?? array() ), array( $rel ) ) );
+			}
+			update_option( self::REPORT_OPTION, $r, false );
+		}
+		/* translators: %s: file */
+		NFP_LG_Logger::log( 'file_trusted', sprintf( __( 'File marked as trusted: %s', 'nfp-login-guard' ), $rel ), NFP_LG_Logger::INFO );
+		return true;
+	}
+
 	/** PHP error logs written by the host; never code, only noise. */
 	public static function ignored_name( $name ) {
 		return in_array( strtolower( $name ), array( 'error_log', 'php_errorlog', 'php_error.log', '.ds_store', 'thumbs.db' ), true );
@@ -202,7 +251,7 @@ class NFP_LG_File_Monitor {
 		self::hash_tree( get_theme_root(), $excludes, $files );
 		// Loose files in wp-content root (object-cache.php, advanced-cache.php, db.php ...).
 		foreach ( (array) glob( trailingslashit( WP_CONTENT_DIR ) . '*', GLOB_NOSORT ) as $f ) {
-			if ( is_file( $f ) && ! is_link( $f ) ) {
+			if ( is_file( $f ) && ! is_link( $f ) && ! self::ignored_name( basename( $f ) ) ) {
 				$files[ self::rel( $f ) ] = (string) md5_file( $f );
 			}
 		}
@@ -434,7 +483,31 @@ class NFP_LG_File_Monitor {
 			return false;
 		};
 
+		$own      = self::own_dir();
+		$manifest = self::own_manifest();
+		$own_bad  = array();
 		foreach ( $current as $rel => $md5 ) {
+			// This plugin's files are checked against the list shipped with the release, not the baseline.
+			if ( null !== $manifest && 0 === strpos( $rel, $own ) ) {
+				$key = substr( $rel, strlen( $own ) );
+				if ( ( $manifest[ $key ] ?? '' ) === $md5 ) {
+					if ( ( $old[ $rel ] ?? '' ) !== $md5 ) {
+						$old[ $rel ] = $md5;
+						$accepted++;
+					}
+				} elseif ( ! in_array( $key, array( 'checksums.json' ), true ) ) {
+					$own_bad[] = $rel;
+				}
+				continue;
+			}
+			// An empty file cannot run anything.
+			if ( 'd41d8cd98f00b204e9800998ecf8427e' === $md5 ) {
+				if ( ( $old[ $rel ] ?? '' ) !== $md5 ) {
+					$old[ $rel ] = $md5;
+					$accepted++;
+				}
+				continue;
+			}
 			if ( ! isset( $old[ $rel ] ) ) {
 				$type = 'added';
 			} elseif ( $old[ $rel ] !== $md5 ) {
@@ -451,7 +524,7 @@ class NFP_LG_File_Monitor {
 		}
 		foreach ( array_keys( $old ) as $rel ) {
 			if ( ! isset( $current[ $rel ] ) ) {
-				if ( $in_recent_update( $rel ) ) {
+				if ( $in_recent_update( $rel ) || ( null !== $manifest && 0 === strpos( $rel, $own ) ) ) {
 					unset( $old[ $rel ] );
 					$accepted++;
 				} else {
@@ -495,6 +568,7 @@ class NFP_LG_File_Monitor {
 			'baseline_time' => $baseline['time'],
 			'files_total'   => count( $current ),
 			'changes'       => $changes,
+			'own_modified'  => $own_bad,
 			'removed_dirs'  => $removed_dirs,
 			'accepted'      => $accepted,
 			'core'          => self::check_core(),
@@ -601,6 +675,15 @@ class NFP_LG_File_Monitor {
 		}
 		foreach ( (array) ( $report['changes']['modified'] ?? array() ) as $f ) {
 			$out += array( $f => 'modified' );
+		}
+		foreach ( (array) ( $report['own_modified'] ?? array() ) as $f ) {
+			$out += array( $f => 'own_modified' );
+		}
+		// Files removed or quarantined since the scan are no longer a decision to make.
+		foreach ( array_keys( $out ) as $f ) {
+			if ( ! NFP_LG_Utils::abs_path( $f ) ) {
+				unset( $out[ $f ] );
+			}
 		}
 		return $out;
 	}

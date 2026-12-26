@@ -4,7 +4,7 @@ Tags: security, firewall, malware scanner, hide login, limit login attempts
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.1.2
+Stable tag: 2.1.3
 License: GPLv2 or later
 
 Firewall, malware scanner with public signatures, hidden login address, failed-login limit, unknown-administrator blocking, file integrity monitor, quarantine and a security log.
@@ -68,6 +68,11 @@ A small loader file, nfp-lg-waf.php, stays in the site root after uninstalling (
 * Author archive pages are redirected to the home page for visitors while "Hide usernames" is on.
 
 == Changelog ==
+
+= 2.1.3 =
+* This plugin's own files are checked against a checksum list shipped with each release, so updating the plugin no longer fills the scan with "new since baseline".
+* New "Trust" button for a single new or changed file.
+* Empty files and host error logs in wp-content are no longer reported; files already removed or quarantined drop off the list.
 
 = 2.1.2 =
 * Checks that the firewall engine really runs in the selected mode and warns if its settings file cannot be written.

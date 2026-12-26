@@ -207,6 +207,12 @@ class NFP_LG_Admin_Page {
 				$msg = 'baseline';
 				break;
 
+			case 'trust_file':
+				$tab = 'scan';
+				$res = NFP_LG_File_Monitor::trust_file( wp_unslash( $_REQUEST['file'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+				$msg = is_wp_error( $res ) ? 'err:' . $res->get_error_message() : 'trusted';
+				break;
+
 			case 'quarantine':
 				$tab = 'scan';
 				$res = NFP_LG_Quarantine::quarantine( wp_unslash( $_REQUEST['file'] ?? '' ), 'manual' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
@@ -825,6 +831,7 @@ class NFP_LG_Admin_Page {
 			'locked'        => array( 'error', __( 'The approved administrator list is fixed in wp-config.php (NFP_LG_ALLOWED_ADMINS). Change it there.', 'nfp-login-guard' ) ),
 			'self'          => array( 'error', __( 'You cannot remove your own approval.', 'nfp-login-guard' ) ),
 			'quarantined'   => array( 'success', __( 'File moved to quarantine.', 'nfp-login-guard' ) ),
+			'trusted'       => array( 'success', __( 'File marked as trusted.', 'nfp-login-guard' ) ),
 			'core_restored' => array( 'success', __( 'Core file replaced with the official copy (the old one is in quarantine).', 'nfp-login-guard' ) ),
 			'q_restored'    => array( 'success', __( 'File restored to its original location.', 'nfp-login-guard' ) ),
 			'q_deleted'     => array( 'success', __( 'File deleted permanently.', 'nfp-login-guard' ) ),
@@ -1017,6 +1024,7 @@ class NFP_LG_Admin_Page {
 			'pattern'         => __( 'Malware pattern (full scan)', 'nfp-login-guard' ),
 			'added'           => __( 'New since baseline', 'nfp-login-guard' ),
 			'modified'        => __( 'Changed since baseline', 'nfp-login-guard' ),
+			'own_modified'    => __( 'Differs from this release', 'nfp-login-guard' ),
 		);
 	}
 
@@ -1188,6 +1196,9 @@ class NFP_LG_Admin_Page {
 					echo self::btn( __( 'Quarantine', 'nfp-login-guard' ), self::action_url( 'quarantine', array( 'file' => $rel ) ), 'd sm', __( 'Move this file to quarantine? You can restore it later.', 'nfp-login-guard' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 				}
 				echo self::btn( __( 'View', 'nfp-login-guard' ), self::url( 'view', array( 'file' => $rel ) ), 'sm' ); // phpcs:ignore WordPress.Security.EscapeOutput
+				if ( in_array( $reason, array( 'added', 'modified' ), true ) && empty( $heur[ $rel ] ) ) {
+					echo self::btn( __( 'Trust', 'nfp-login-guard' ), self::action_url( 'trust_file', array( 'file' => $rel ) ), 'sm', __( 'Mark this file as trusted? It will not be reported again unless it changes.', 'nfp-login-guard' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+				}
 				if ( NFP_LG_AI::enabled() && ! $ai ) {
 					echo self::btn( __( 'Analyse', 'nfp-login-guard' ), self::action_url( 'ai_file', array( 'file' => $rel ) ), 'sm' ); // phpcs:ignore WordPress.Security.EscapeOutput
 				}
