@@ -59,6 +59,7 @@ class NFP_LG_Admin_Page {
 			'login'    => __( 'Login', 'nfp-login-guard' ),
 			'admins'   => __( 'Administrators', 'nfp-login-guard' ),
 			'hardening'=> __( 'Hardening', 'nfp-login-guard' ),
+			'firewall' => __( 'Firewall', 'nfp-login-guard' ),
 			'files'    => __( 'File monitor', 'nfp-login-guard' ),
 			'notify'   => __( 'Notifications', 'nfp-login-guard' ),
 			'log'      => __( 'Security log', 'nfp-login-guard' ),
@@ -221,6 +222,8 @@ class NFP_LG_Admin_Page {
 					array(
 						'files_enabled'   => empty( $_POST['files_enabled'] ) ? 0 : 1,
 						'files_deep'      => empty( $_POST['files_deep'] ) ? 0 : 1,
+						'sig_enabled'     => empty( $_POST['sig_enabled'] ) ? 0 : 1,
+						'sig_auto_update' => empty( $_POST['sig_auto_update'] ) ? 0 : 1,
 						'files_frequency' => in_array( $freq, array( 'hourly', 'twicedaily', 'daily' ), true ) ? $freq : 'twicedaily',
 						'files_exclude'   => sanitize_textarea_field( wp_unslash( $_POST['files_exclude'] ?? '' ) ),
 					)
@@ -328,6 +331,78 @@ class NFP_LG_Admin_Page {
 				$tab = 'files';
 				$res = NFP_LG_AI::test();
 				$msg = is_wp_error( $res ) ? 'err:' . $res->get_error_message() : 'ai_ok';
+				break;
+
+			case 'sig_update':
+				$tab = 'files';
+				if ( function_exists( 'set_time_limit' ) ) {
+					@set_time_limit( 300 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
+				}
+				$res = NFP_LG_Signatures::update( true );
+				$msg = is_wp_error( $res ) ? 'err:' . $res->get_error_message() : 'sig_updated';
+				break;
+
+			case 'sig_upload':
+				$tab = 'files';
+				if ( empty( $_FILES['sigpack']['tmp_name'] ) || ! is_uploaded_file( $_FILES['sigpack']['tmp_name'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+					$msg = 'err:' . __( 'No file uploaded.', 'nfp-login-guard' );
+					break;
+				}
+				$res = NFP_LG_Signatures::import_pack( $_FILES['sigpack']['tmp_name'], '', 'upload' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+				$msg = is_wp_error( $res ) ? 'err:' . $res->get_error_message() : 'sig_updated';
+				break;
+
+			case 'save_waf':
+				$tab    = 'firewall';
+				$mode   = sanitize_key( $_POST['waf_mode'] ?? 'learning' );
+				$groups = array_intersect( array_map( 'sanitize_key', (array) wp_unslash( $_POST['waf_groups'] ?? array() ) ), array( 'sqli', 'xss', 'lfi', 'rce', 'upload', 'paths', 'bots' ) );
+				NFP_LG_Settings::update(
+					array(
+						'waf_mode'            => in_array( $mode, array( 'off', 'learning', 'protect' ), true ) ? $mode : 'learning',
+						'waf_groups'          => array_values( $groups ),
+						'waf_generic_clients' => empty( $_POST['waf_generic_clients'] ) ? 0 : 1,
+						'waf_rate_limit'      => min( 100000, absint( $_POST['waf_rate_limit'] ?? 240 ) ),
+						'waf_rate_block_min'  => max( 1, min( 10080, absint( $_POST['waf_rate_block_min'] ?? 10 ) ) ),
+						'waf_autoblock_hits'  => min( 1000, absint( $_POST['waf_autoblock_hits'] ?? 5 ) ),
+						'waf_autoblock_min'   => max( 1, min( 43200, absint( $_POST['waf_autoblock_min'] ?? 60 ) ) ),
+						'waf_404_limit'       => min( 10000, absint( $_POST['waf_404_limit'] ?? 30 ) ),
+						'waf_blacklist'       => implode( "\n", NFP_LG_Utils::parse_ip_list( wp_unslash( $_POST['waf_blacklist'] ?? '' ) ) ),
+						'waf_countries'       => strtoupper( implode( "\n", array_filter( array_map( 'trim', preg_split( '/[\s,]+/', sanitize_text_field( wp_unslash( $_POST['waf_countries'] ?? '' ) ) ) ), function ( $c ) {
+							return (bool) preg_match( '/^[A-Za-z]{2}$/', $c );
+						} ) ) ),
+					)
+				);
+				break;
+
+			case 'waf_install':
+				$tab = 'firewall';
+				$res = NFP_LG_Firewall::install();
+				$msg = is_wp_error( $res ) ? 'err:' . $res->get_error_message() : 'waf_installed';
+				break;
+
+			case 'waf_uninstall':
+				$tab = 'firewall';
+				NFP_LG_Firewall::uninstall();
+				$msg = 'waf_removed';
+				break;
+
+			case 'waf_unblock':
+				$tab = 'firewall';
+				NFP_LG_Firewall::unblock( sanitize_text_field( wp_unslash( $_REQUEST['ip'] ?? '' ) ) );
+				break;
+
+			case 'waf_allow':
+				$tab = 'firewall';
+				NFP_LG_Firewall::add_exception( sanitize_key( wp_unslash( $_REQUEST['rule'] ?? '' ) ), esc_url_raw( wp_unslash( $_REQUEST['path'] ?? '/' ) ), sanitize_text_field( wp_unslash( $_REQUEST['param'] ?? '' ) ) );
+				$msg = 'waf_allowed';
+				break;
+
+			case 'waf_exception_remove':
+				$tab  = 'firewall';
+				$i    = absint( $_REQUEST['i'] ?? 0 );
+				$list = (array) NFP_LG_Settings::get( 'waf_exceptions' );
+				unset( $list[ $i ] );
+				NFP_LG_Settings::update( array( 'waf_exceptions' => array_values( $list ) ) );
 				break;
 
 			case 'save_notify':
@@ -522,6 +597,10 @@ class NFP_LG_Admin_Page {
 			'q_deleted'     => array( 'success', __( 'File deleted permanently.', 'nfp-login-guard' ) ),
 			'ai_done'       => array( 'success', __( 'AI analysis finished.', 'nfp-login-guard' ) ),
 			'ai_ok'         => array( 'success', __( 'Connection to the AI service works.', 'nfp-login-guard' ) ),
+			'sig_updated'   => array( 'success', __( 'Malware signatures installed. Run a scan to use them.', 'nfp-login-guard' ) ),
+			'waf_installed' => array( 'success', __( 'Firewall loader installed. PHP may take up to 5 minutes to pick up the change.', 'nfp-login-guard' ) ),
+			'waf_removed'   => array( 'success', __( 'Firewall loader removed. The firewall still runs inside the plugin unless you switch it off.', 'nfp-login-guard' ) ),
+			'waf_allowed'   => array( 'success', __( 'Exception added: this rule no longer fires on that address.', 'nfp-login-guard' ) ),
 		);
 		if ( isset( $map[ $msg ] ) ) {
 			echo '<div class="notice notice-' . esc_attr( $map[ $msg ][0] ) . ' is-dismissible"><p>' . esc_html( $map[ $msg ][1] ) . '</p></div>';
@@ -559,6 +638,25 @@ class NFP_LG_Admin_Page {
 		} else {
 			self::status( false, '', __( 'Off', 'nfp-login-guard' ) );
 		}
+		echo '</td></tr>';
+
+		echo '<tr><th>' . esc_html__( 'Firewall', 'nfp-login-guard' ) . '</th><td>';
+		$waf_mode = NFP_LG_Settings::get( 'waf_mode' );
+		if ( 'protect' === $waf_mode && NFP_LG_Firewall::prepend_active() ) {
+			self::status( true, __( 'Protecting, runs before WordPress', 'nfp-login-guard' ), '' );
+		} elseif ( 'protect' === $waf_mode ) {
+			self::status( false, '', __( 'Protecting, but only inside the plugin (install the loader)', 'nfp-login-guard' ) );
+		} elseif ( 'learning' === $waf_mode ) {
+			self::status( false, '', __( 'Learning mode: logs attacks, blocks nothing yet', 'nfp-login-guard' ) );
+		} else {
+			self::status( false, '', __( 'Off', 'nfp-login-guard' ) );
+		}
+		echo ' <a href="' . esc_url( self::url( 'firewall' ) ) . '">' . esc_html__( 'Details', 'nfp-login-guard' ) . '</a></td></tr>';
+
+		echo '<tr><th>' . esc_html__( 'Malware signatures', 'nfp-login-guard' ) . '</th><td>';
+		$sig_meta = NFP_LG_Signatures::meta();
+		/* translators: 1: version, 2: count */
+		self::status( ! empty( $sig_meta['version'] ), ! empty( $sig_meta['version'] ) ? sprintf( __( 'Version %1$s (%2$d signatures)', 'nfp-login-guard' ), $sig_meta['version'], (int) $sig_meta['md5'] + (int) $sig_meta['hex'] ) : '', __( 'Not downloaded yet', 'nfp-login-guard' ) );
 		echo '</td></tr>';
 
 		echo '<tr><th>' . esc_html__( 'XML-RPC', 'nfp-login-guard' ) . '</th><td>';
@@ -828,6 +926,11 @@ class NFP_LG_Admin_Page {
 		echo '<tr><th>' . esc_html__( 'Full malware scan', 'nfp-login-guard' ) . '</th><td>';
 		self::checkbox( 'files_deep', __( 'Check every PHP file for malware patterns, including files already in the trusted baseline', 'nfp-login-guard' ), __( 'Slower on big sites, but finds backdoors that were already there when the baseline was made.', 'nfp-login-guard' ) );
 		echo '</td></tr>';
+		echo '<tr><th>' . esc_html__( 'Malware signatures', 'nfp-login-guard' ) . '</th><td>';
+		self::checkbox( 'sig_enabled', __( 'Check files against known-malware signatures (Linux Malware Detect)', 'nfp-login-guard' ) );
+		echo '<br>';
+		self::checkbox( 'sig_auto_update', __( 'Download new signatures every week from cdn.rfxn.com', 'nfp-login-guard' ) );
+		echo '</td></tr>';
 		echo '<tr><th><label for="files_exclude">' . esc_html__( 'Skip these folders', 'nfp-login-guard' ) . '</label></th><td><textarea id="files_exclude" name="files_exclude" rows="4" class="large-text code" style="direction:ltr">' . esc_textarea( NFP_LG_Settings::get( 'files_exclude' ) ) . '</textarea>';
 		echo '<p class="description">' . esc_html__( 'Paths relative to the WordPress folder, one per line (cache folders, backups).', 'nfp-login-guard' ) . '</p></td></tr></table>';
 		submit_button();
@@ -894,6 +997,7 @@ class NFP_LG_Admin_Page {
 		}
 		echo '</tbody></table>';
 
+		$this->render_signatures( $r );
 		$this->render_quarantine();
 		$this->render_ai_settings();
 	}
@@ -906,6 +1010,7 @@ class NFP_LG_Admin_Page {
 			'plugin_modified' => __( 'Differs from official plugin', 'nfp-login-guard' ),
 			'plugin_extra'    => __( 'Extra file in official plugin', 'nfp-login-guard' ),
 			'pattern'         => __( 'Malware pattern (full scan)', 'nfp-login-guard' ),
+			'signature'       => __( 'Known malware (signature)', 'nfp-login-guard' ),
 			'added'           => __( 'New since baseline', 'nfp-login-guard' ),
 			'modified'        => __( 'Changed since baseline', 'nfp-login-guard' ),
 		);
@@ -921,7 +1026,7 @@ class NFP_LG_Admin_Page {
 		}
 
 		// Pattern matches first, then by how serious the reason is.
-		$order = array_flip( array_keys( self::reason_labels() ) );
+		$order = array_flip( array_merge( array( 'signature' ), array_keys( self::reason_labels() ) ) );
 		uksort(
 			$suspects,
 			function ( $a, $b ) use ( $suspects, $heur, $order ) {
@@ -950,6 +1055,9 @@ class NFP_LG_Admin_Page {
 			$exists = (bool) NFP_LG_Utils::abs_path( $rel );
 			echo '<tr><td><code style="word-break:break-all">' . esc_html( $rel ) . '</code>' . ( $exists ? '' : ' <em>(' . esc_html__( 'gone', 'nfp-login-guard' ) . ')</em>' ) . '</td>';
 			echo '<td>' . esc_html( $labels[ $reason ] ?? $reason ) . '</td><td>';
+			foreach ( (array) ( $r['signatures'][ $rel ] ?? array() ) as $sig ) {
+				echo '<span style="display:inline-block;background:#d63638;color:#fff;border-radius:3px;padding:0 5px;margin:1px;font-size:11px;direction:ltr">' . esc_html( $sig ) . '</span>';
+			}
 			foreach ( (array) ( $heur[ $rel ] ?? array() ) as $rule ) {
 				echo '<span style="display:inline-block;background:#fcf0f1;color:#8a2424;border-radius:3px;padding:0 5px;margin:1px;font-size:11px;direction:ltr">' . esc_html( $rule ) . '</span>';
 			}
@@ -983,6 +1091,28 @@ class NFP_LG_Admin_Page {
 		}
 		echo '</tbody></table>';
 		echo '<p class="description">' . esc_html__( 'Quarantine moves the file into a locked folder; the site stops loading it. If something breaks, restore it below. After cleaning, scan again; when two scans in a row are clean, accept the current files as trusted.', 'nfp-login-guard' ) . '</p>';
+	}
+
+	private function render_signatures( array $r ) {
+		$meta = NFP_LG_Signatures::meta();
+		echo '<h2 id="signatures">' . esc_html__( 'Malware signatures', 'nfp-login-guard' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'Signatures of known malware files and code from Linux Malware Detect by R-fx Networks (GPLv2), downloaded by your site from cdn.rfxn.com and checked against their published SHA-256 checksum.', 'nfp-login-guard' ) . '</p>';
+		if ( ! empty( $meta['version'] ) ) {
+			/* translators: 1: version, 2: md5 count, 3: hex count, 4: date */
+			echo '<p>' . esc_html( sprintf( __( 'Version %1$s: %2$d file hashes, %3$d code patterns (updated %4$s).', 'nfp-login-guard' ), $meta['version'], $meta['md5'], $meta['hex'], wp_date( 'Y-m-d H:i', $meta['time'] ) ) ) . '</p>';
+		} else {
+			echo '<p><strong>' . esc_html__( 'No signatures downloaded yet.', 'nfp-login-guard' ) . '</strong></p>';
+		}
+		if ( ! empty( $r['sig_pending'] ) ) {
+			/* translators: %d: files */
+			echo '<div class="notice notice-info inline"><p>' . esc_html( sprintf( __( 'Signature check in progress: %d files left. It continues in the background every minute, or click "Scan now" to continue.', 'nfp-login-guard' ), $r['sig_pending'] ) ) . '</p></div>';
+		}
+		echo '<p><a class="button" href="' . esc_url( self::action_url( 'sig_update' ) ) . '">' . esc_html__( 'Update signatures now', 'nfp-login-guard' ) . '</a></p>';
+		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="nfp_lg"><input type="hidden" name="do" value="sig_upload">';
+		wp_nonce_field( 'nfp_lg_sig_upload' );
+		echo '<p>' . esc_html__( 'Host blocks outgoing connections? Download maldet-sigpack.tgz from https://cdn.rfxn.com/downloads/maldet-sigpack.tgz on your computer and upload it here:', 'nfp-login-guard' ) . '<br><input type="file" name="sigpack" accept=".tgz,.gz,application/gzip"> ';
+		submit_button( __( 'Upload signature pack', 'nfp-login-guard' ), 'secondary', 'submit', false );
+		echo '</p></form>';
 	}
 
 	private function render_quarantine() {
@@ -1123,6 +1253,156 @@ class NFP_LG_Admin_Page {
 		echo '</div>';
 		if ( strlen( $code ) >= 512000 ) {
 			echo '<p class="description">' . esc_html__( 'Only the first 500 KB are shown.', 'nfp-login-guard' ) . '</p>';
+		}
+	}
+
+	/* Firewall ---------------------------------------------------------------- */
+
+	private static function waf_group_labels() {
+		return array(
+			'sqli'   => __( 'SQL injection', 'nfp-login-guard' ),
+			'xss'    => __( 'Cross-site scripting (XSS)', 'nfp-login-guard' ),
+			'lfi'    => __( 'Path traversal and file inclusion', 'nfp-login-guard' ),
+			'rce'    => __( 'Code and command injection', 'nfp-login-guard' ),
+			'upload' => __( 'Dangerous uploads and PHP in uploads', 'nfp-login-guard' ),
+			'paths'  => __( 'Scans for secret files and known shells', 'nfp-login-guard' ),
+			'bots'   => __( 'Known attack tools', 'nfp-login-guard' ),
+		);
+	}
+
+	private function tab_firewall() {
+		NFP_LG_Firewall::import_log();
+		$mode    = NFP_LG_Settings::get( 'waf_mode' );
+		$running = NFP_LG_Firewall::running_mode();
+		$kind    = NFP_LG_Firewall::server_kind();
+
+		echo '<div class="card"><h2>' . esc_html__( 'Status', 'nfp-login-guard' ) . '</h2><table class="form-table" role="presentation">';
+		echo '<tr><th>' . esc_html__( 'Mode', 'nfp-login-guard' ) . '</th><td>';
+		$names = array(
+			'off'      => __( 'Off', 'nfp-login-guard' ),
+			'learning' => __( 'Learning (log only, nothing is blocked)', 'nfp-login-guard' ),
+			'protect'  => __( 'Protect (attacks are blocked)', 'nfp-login-guard' ),
+		);
+		self::status( 'protect' === $mode, $names['protect'], $names[ $mode ] ?? $mode );
+		echo '</td></tr><tr><th>' . esc_html__( 'Runs', 'nfp-login-guard' ) . '</th><td>';
+		if ( 'prepend' === $running ) {
+			self::status( true, __( 'Before WordPress (auto_prepend_file) — full protection', 'nfp-login-guard' ), '' );
+		} elseif ( 'plugin' === $running ) {
+			self::status( false, '', __( 'Inside the plugin only — attacks that go straight to a vulnerable plugin file are not seen. Install the loader below.', 'nfp-login-guard' ) );
+			if ( NFP_LG_Settings::get( 'waf_installed' ) && time() - (int) NFP_LG_Settings::get( 'waf_installed' ) < 600 ) {
+				echo '<p class="description">' . esc_html__( 'The loader was installed a moment ago. PHP caches .user.ini for up to 5 minutes; reload this page later.', 'nfp-login-guard' ) . '</p>';
+			}
+		} else {
+			self::status( false, '', __( 'Not running', 'nfp-login-guard' ) );
+		}
+		echo '</td></tr>';
+		$chain = NFP_LG_Firewall::previous_prepend();
+		echo '<tr><th>' . esc_html__( 'Server', 'nfp-login-guard' ) . '</th><td><code>' . esc_html( PHP_SAPI ) . '</code> → ' . esc_html( 'apache' === $kind || 'litespeed' === $kind ? '.htaccess' . ( 'litespeed' === $kind ? ' + .user.ini' : '' ) : '.user.ini' );
+		if ( $chain ) {
+			/* translators: %s: file */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Another firewall is loaded the same way (%s). It is kept working: our loader runs first, then calls it.', 'nfp-login-guard' ), $chain ) ) . '</p>';
+		}
+		echo '</td></tr></table><p>';
+		if ( 'prepend' !== $running ) {
+			echo '<a class="button button-primary" href="' . esc_url( self::action_url( 'waf_install' ) ) . '">' . esc_html__( 'Install the firewall loader', 'nfp-login-guard' ) . '</a> ';
+		}
+		if ( NFP_LG_Settings::get( 'waf_installed' ) || 'prepend' === $running ) {
+			echo '<a class="button" href="' . esc_url( self::action_url( 'waf_uninstall' ) ) . '">' . esc_html__( 'Remove the loader', 'nfp-login-guard' ) . '</a>';
+		}
+		echo '</p><p class="description">' . esc_html__( 'If automatic setup does not work on your host (e.g. nginx without .user.ini), add this line to php.ini or your host\'s PHP settings:', 'nfp-login-guard' ) . ' <code>' . esc_html( NFP_LG_Firewall::manual_line() ) . '</code></p></div>';
+
+		if ( 'learning' === $mode ) {
+			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Learning mode: run the site normally for a few days (orders, forms, page builder), then check the list below. Add an exception for anything legitimate, then switch to Protect.', 'nfp-login-guard' ) . '</p></div>';
+		}
+
+		self::form_open( 'save_waf' );
+		echo '<h2>' . esc_html__( 'Settings', 'nfp-login-guard' ) . '</h2><table class="form-table" role="presentation">';
+		echo '<tr><th>' . esc_html__( 'Mode', 'nfp-login-guard' ) . '</th><td>';
+		foreach ( $names as $k => $l ) {
+			echo '<label><input type="radio" name="waf_mode" value="' . esc_attr( $k ) . '" ' . checked( $mode, $k, false ) . '> ' . esc_html( $l ) . '</label><br>';
+		}
+		echo '</td></tr><tr><th>' . esc_html__( 'Rules', 'nfp-login-guard' ) . '</th><td>';
+		$groups = (array) NFP_LG_Settings::get( 'waf_groups' );
+		foreach ( self::waf_group_labels() as $k => $l ) {
+			echo '<label><input type="checkbox" name="waf_groups[]" value="' . esc_attr( $k ) . '" ' . checked( in_array( $k, $groups, true ), true, false ) . '> ' . esc_html( $l ) . '</label><br>';
+		}
+		echo '<label><input type="checkbox" name="waf_generic_clients" value="1" ' . checked( (bool) NFP_LG_Settings::get( 'waf_generic_clients' ), true, false ) . '> ' . esc_html__( 'Also block script clients (curl, wget, python-requests) and empty User-Agents', 'nfp-login-guard' ) . '</label>';
+		echo '<p class="description">' . esc_html__( 'Administrators are never blocked by the rules; editors and others who may post HTML skip only the XSS rules.', 'nfp-login-guard' ) . '</p></td></tr>';
+
+		echo '<tr><th>' . esc_html__( 'Rate limit', 'nfp-login-guard' ) . '</th><td>';
+		self::number( 'waf_rate_limit', 0, 100000 );
+		echo ' ' . esc_html__( 'requests per minute per IP, then block for', 'nfp-login-guard' ) . ' ';
+		self::number( 'waf_rate_block_min', 1, 10080 );
+		echo ' ' . esc_html__( 'minutes (0 = off). Only requests that reach PHP count; images and CSS do not.', 'nfp-login-guard' ) . '</td></tr>';
+
+		echo '<tr><th>' . esc_html__( 'Automatic blocking', 'nfp-login-guard' ) . '</th><td>' . esc_html__( 'Block an IP for', 'nfp-login-guard' ) . ' ';
+		self::number( 'waf_autoblock_min', 1, 43200 );
+		echo ' ' . esc_html__( 'minutes after', 'nfp-login-guard' ) . ' ';
+		self::number( 'waf_autoblock_hits', 0, 1000 );
+		echo ' ' . esc_html__( 'blocked attacks in 10 minutes, or after', 'nfp-login-guard' ) . ' ';
+		self::number( 'waf_404_limit', 0, 10000 );
+		echo ' ' . esc_html__( '"not found" pages in one minute (0 = off).', 'nfp-login-guard' ) . '</td></tr>';
+
+		echo '<tr><th><label for="waf_blacklist">' . esc_html__( 'Always block these IPs', 'nfp-login-guard' ) . '</label></th><td><textarea id="waf_blacklist" name="waf_blacklist" rows="3" class="large-text code" style="direction:ltr">' . esc_textarea( NFP_LG_Settings::get( 'waf_blacklist' ) ) . '</textarea>';
+		echo '<p class="description">' . esc_html__( 'One IP or CIDR range per line. IPs on the "Never lock out" list (Login tab) are never blocked by the firewall either.', 'nfp-login-guard' ) . '</p></td></tr>';
+
+		echo '<tr><th><label for="waf_countries">' . esc_html__( 'Block countries', 'nfp-login-guard' ) . '</label></th><td><input type="text" id="waf_countries" name="waf_countries" class="regular-text" style="direction:ltr" placeholder="CN, RU" value="' . esc_attr( str_replace( "\n", ', ', (string) NFP_LG_Settings::get( 'waf_countries' ) ) ) . '">';
+		echo '<p class="description">' . esc_html__( 'Two-letter country codes. Works only when the site is behind Cloudflare (it uses the CF-IPCountry header).', 'nfp-login-guard' ) . '</p></td></tr>';
+		echo '</table>';
+		submit_button();
+		echo '</form>';
+
+		// Blocked IPs.
+		$blocks = NFP_LG_Firewall::blocks();
+		echo '<h2>' . esc_html__( 'Blocked IPs', 'nfp-login-guard' ) . ' (' . count( $blocks ) . ')</h2>';
+		if ( $blocks ) {
+			echo '<table class="widefat striped" style="max-width:800px"><thead><tr><th>IP</th><th>' . esc_html__( 'Reason', 'nfp-login-guard' ) . '</th><th>' . esc_html__( 'Until', 'nfp-login-guard' ) . '</th><th></th></tr></thead><tbody>';
+			foreach ( $blocks as $ip => $b ) {
+				echo '<tr><td><code>' . esc_html( $ip ) . '</code></td><td>' . esc_html( $b['reason'] ) . '</td><td>' . esc_html( wp_date( 'Y-m-d H:i', $b['until'] ) ) . '</td><td><a class="button button-small" href="' . esc_url( self::action_url( 'waf_unblock', array( 'ip' => $ip ) ) ) . '">' . esc_html__( 'Unblock', 'nfp-login-guard' ) . '</a></td></tr>';
+			}
+			echo '</tbody></table>';
+		}
+
+		// Recent events.
+		$data = NFP_LG_Logger::query( array( 'search' => '', 'per_page' => 60, 'event' => '' === $mode || 'learning' === $mode ? 'waf_logged' : 'waf_blocked' ) );
+		$other = NFP_LG_Logger::query( array( 'per_page' => 60, 'event' => 'learning' === $mode ? 'waf_blocked' : 'waf_logged' ) );
+		$rows  = array_merge( $data['rows'], $other['rows'] );
+		usort(
+			$rows,
+			function ( $a, $b ) {
+				return $b->id <=> $a->id;
+			}
+		);
+		$rows = array_slice( $rows, 0, 60 );
+		echo '<h2>' . esc_html__( 'Recent firewall events', 'nfp-login-guard' ) . '</h2>';
+		if ( ! $rows ) {
+			echo '<p>' . esc_html__( 'Nothing yet.', 'nfp-login-guard' ) . '</p>';
+		} else {
+			echo '<table class="widefat striped"><thead><tr><th style="width:130px">' . esc_html__( 'Time', 'nfp-login-guard' ) . '</th><th style="width:110px">IP</th><th>' . esc_html__( 'Rule', 'nfp-login-guard' ) . '</th><th>' . esc_html__( 'Request', 'nfp-login-guard' ) . '</th><th style="width:120px"></th></tr></thead><tbody>';
+			foreach ( $rows as $row ) {
+				$e    = json_decode( (string) $row->context, true );
+				$e    = is_array( $e ) ? $e : array();
+				$path = (string) wp_parse_url( (string) ( $e['uri'] ?? '/' ), PHP_URL_PATH );
+				echo '<tr><td>' . esc_html( wp_date( 'Y-m-d H:i', strtotime( $row->created_gmt . ' UTC' ) ) ) . '<br><small>' . esc_html( 'waf_blocked' === $row->event ? __( 'blocked', 'nfp-login-guard' ) : __( 'would block', 'nfp-login-guard' ) ) . '</small></td>';
+				echo '<td><code>' . esc_html( $row->ip ) . '</code></td>';
+				echo '<td><strong>' . esc_html( $e['label'] ?? '' ) . '</strong><br><code style="direction:ltr">' . esc_html( $e['rule'] ?? '' ) . '</code> · ' . esc_html( $e['param'] ?? '' ) . '</td>';
+				echo '<td style="direction:ltr;text-align:left;word-break:break-all"><code>' . esc_html( ( $e['method'] ?? '' ) . ' ' . ( $e['uri'] ?? '' ) ) . '</code><br><small>' . esc_html( $e['match'] ?? '' ) . '</small></td><td>';
+				if ( ! empty( $e['rule'] ) && ! in_array( $e['rule'], array( 'ip_blocked', 'ip_blacklist', 'rate_limit', 'country' ), true ) ) {
+					echo '<a class="button button-small" href="' . esc_url( self::action_url( 'waf_allow', array( 'rule' => $e['rule'], 'path' => $path, 'param' => $e['param'] ?? '' ) ) ) . '" onclick="return confirm(\'' . esc_js( __( 'Allow this rule on this address (for this field only)? Only do this for requests you recognise as your own.', 'nfp-login-guard' ) ) . '\')">' . esc_html__( 'Allow', 'nfp-login-guard' ) . '</a>';
+				}
+				echo '</td></tr>';
+			}
+			echo '</tbody></table>';
+		}
+
+		$ex = (array) NFP_LG_Settings::get( 'waf_exceptions' );
+		echo '<h2>' . esc_html__( 'Exceptions', 'nfp-login-guard' ) . ' (' . count( $ex ) . ')</h2>';
+		if ( $ex ) {
+			echo '<table class="widefat striped" style="max-width:800px"><thead><tr><th>' . esc_html__( 'Rule', 'nfp-login-guard' ) . '</th><th>' . esc_html__( 'Address starts with', 'nfp-login-guard' ) . '</th><th>' . esc_html__( 'Field', 'nfp-login-guard' ) . '</th><th></th></tr></thead><tbody>';
+			foreach ( $ex as $i => $x ) {
+				echo '<tr><td><code>' . esc_html( $x['rule'] ) . '</code></td><td><code>' . esc_html( $x['path'] ) . '</code></td><td><code>' . esc_html( $x['param'] ?: '*' ) . '</code></td><td><a class="button button-small" href="' . esc_url( self::action_url( 'waf_exception_remove', array( 'i' => $i ) ) ) . '">' . esc_html__( 'Remove', 'nfp-login-guard' ) . '</a></td></tr>';
+			}
+			echo '</tbody></table>';
 		}
 	}
 

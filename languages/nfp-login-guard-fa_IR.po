@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: NFP Login Guard 1.1.0\n"
+"Project-Id-Version: NFP Login Guard 2.0.0\n"
 "Language: fa_IR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -28,6 +28,9 @@ msgstr "مدیران"
 
 msgid "Hardening"
 msgstr "مقاوم‌سازی"
+
+msgid "Firewall"
+msgstr "فایروال"
 
 msgid "File monitor"
 msgstr "پایش فایل‌ها"
@@ -76,6 +79,9 @@ msgstr "IP %s به‌صورت دستی آزاد شد."
 
 msgid "File baseline rebuilt: current files accepted as trusted."
 msgstr "مبنای فایل‌ها از نو ساخته شد: فایل‌های فعلی به‌عنوان مورد اعتماد پذیرفته شدند."
+
+msgid "No file uploaded."
+msgstr "فایلی آپلود نشد."
 
 msgid "Test alert"
 msgstr "هشدار آزمایشی"
@@ -143,6 +149,18 @@ msgstr "تحلیل هوش مصنوعی تمام شد."
 msgid "Connection to the AI service works."
 msgstr "اتصال به سرویس هوش مصنوعی برقرار است."
 
+msgid "Malware signatures installed. Run a scan to use them."
+msgstr "امضاهای بدافزار نصب شد. برای استفاده، اسکن را اجرا کنید."
+
+msgid "Firewall loader installed. PHP may take up to 5 minutes to pick up the change."
+msgstr "بارگذار فایروال نصب شد. ممکن است تا ۵ دقیقه طول بکشد تا PHP تغییر را بخواند."
+
+msgid "Firewall loader removed. The firewall still runs inside the plugin unless you switch it off."
+msgstr "بارگذار فایروال حذف شد. فایروال همچنان داخل افزونه اجرا می‌شود مگر اینکه خاموشش کنید."
+
+msgid "Exception added: this rule no longer fires on that address."
+msgstr "استثنا اضافه شد: این قانون دیگر روی آن آدرس اجرا نمی‌شود."
+
 msgid "Status"
 msgstr "وضعیت"
 
@@ -176,6 +194,27 @@ msgstr "روشن — %d مدیر تأییدشده"
 msgid "On — %d administrator(s) waiting for review"
 msgstr "روشن — %d مدیر در انتظار بررسی"
 
+msgid "Protecting, runs before WordPress"
+msgstr "در حال محافظت، قبل از وردپرس اجرا می‌شود"
+
+msgid "Protecting, but only inside the plugin (install the loader)"
+msgstr "در حال محافظت، ولی فقط داخل افزونه (بارگذار را نصب کنید)"
+
+msgid "Learning mode: logs attacks, blocks nothing yet"
+msgstr "حالت یادگیری: حملات را ثبت می‌کند، هنوز چیزی را مسدود نمی‌کند"
+
+msgid "Details"
+msgstr "جزئیات"
+
+msgid "Malware signatures"
+msgstr "امضاهای بدافزار"
+
+msgid "Version %1$s (%2$d signatures)"
+msgstr "نسخه‌ی %1$s (%2$d امضا)"
+
+msgid "Not downloaded yet"
+msgstr "هنوز دانلود نشده"
+
 msgid "XML-RPC"
 msgstr "XML-RPC"
 
@@ -196,9 +235,6 @@ msgstr "تمیز (%s)"
 
 msgid "%2$d issue(s) found (%1$s)"
 msgstr "%2$d مورد پیدا شد (%1$s)"
-
-msgid "Details"
-msgstr "جزئیات"
 
 msgid "Not run yet."
 msgstr "هنوز اجرا نشده."
@@ -458,6 +494,12 @@ msgstr "همه‌ی فایل‌های PHP از نظر الگوهای بدافز�
 msgid "Slower on big sites, but finds backdoors that were already there when the baseline was made."
 msgstr "روی سایت‌های بزرگ کندتر است، ولی درهای پشتی‌ای را پیدا می‌کند که هنگام ساخت مبنا از قبل وجود داشتند."
 
+msgid "Check files against known-malware signatures (Linux Malware Detect)"
+msgstr "بررسی فایل‌ها با امضاهای بدافزارهای شناخته‌شده (Linux Malware Detect)"
+
+msgid "Download new signatures every week from cdn.rfxn.com"
+msgstr "دانلود امضاهای جدید هر هفته از cdn.rfxn.com"
+
 msgid "Skip these folders"
 msgstr "این پوشه‌ها اسکن نشوند"
 
@@ -542,6 +584,9 @@ msgstr "فایل اضافه در افزونه‌ی رسمی"
 msgid "Malware pattern (full scan)"
 msgstr "الگوی بدافزار (اسکن کامل)"
 
+msgid "Known malware (signature)"
+msgstr "بدافزار شناخته‌شده (امضا)"
+
 msgid "New since baseline"
 msgstr "جدید از زمان مبنا"
 
@@ -604,6 +649,27 @@ msgstr "قرنطینه"
 
 msgid "Quarantine moves the file into a locked folder; the site stops loading it. If something breaks, restore it below. After cleaning, scan again; when two scans in a row are clean, accept the current files as trusted."
 msgstr "قرنطینه فایل را به یک پوشه‌ی قفل‌شده منتقل می‌کند و سایت دیگر آن را اجرا نمی‌کند. اگر چیزی خراب شد، از پایین برش گردانید. بعد از پاک‌سازی دوباره اسکن کنید؛ وقتی دو اسکن پشت‌سرهم تمیز بود، فایل‌های فعلی را مورد اعتماد بپذیرید."
+
+msgid "Signatures of known malware files and code from Linux Malware Detect by R-fx Networks (GPLv2), downloaded by your site from cdn.rfxn.com and checked against their published SHA-256 checksum."
+msgstr "امضای فایل‌ها و کدهای بدافزار شناخته‌شده از Linux Malware Detect ساخت R-fx Networks (مجوز GPLv2)، که سایت شما از cdn.rfxn.com دانلود می‌کند و با چک‌سام SHA-256 منتشرشده‌شان بررسی می‌شود."
+
+msgid "Version %1$s: %2$d file hashes, %3$d code patterns (updated %4$s)."
+msgstr "نسخه‌ی %1$s: %2$d هش فایل، %3$d الگوی کد (به‌روزرسانی %4$s)."
+
+msgid "No signatures downloaded yet."
+msgstr "هنوز امضایی دانلود نشده."
+
+msgid "Signature check in progress: %d files left. It continues in the background every minute, or click \"Scan now\" to continue."
+msgstr "بررسی امضاها در جریان است: %d فایل مانده. هر دقیقه در پس‌زمینه ادامه پیدا می‌کند، یا برای ادامه «اسکن کن» را بزنید."
+
+msgid "Update signatures now"
+msgstr "به‌روزرسانی امضاها"
+
+msgid "Host blocks outgoing connections? Download maldet-sigpack.tgz from https://cdn.rfxn.com/downloads/maldet-sigpack.tgz on your computer and upload it here:"
+msgstr "هاست اتصال بیرونی را می‌بندد؟ فایل maldet-sigpack.tgz را از https://cdn.rfxn.com/downloads/maldet-sigpack.tgz روی کامپیوتر خودتان دانلود کنید و اینجا آپلود کنید:"
+
+msgid "Upload signature pack"
+msgstr "آپلود بسته‌ی امضا"
 
 msgid "Empty."
 msgstr "خالی است."
@@ -707,6 +773,159 @@ msgstr "کد تزریق‌شده این‌طور شروع می‌شود:"
 msgid "Only the first 500 KB are shown."
 msgstr "فقط ۵۰۰ کیلوبایت اول نمایش داده شده است."
 
+msgid "SQL injection"
+msgstr "تزریق SQL"
+
+msgid "Cross-site scripting (XSS)"
+msgstr "اسکریپت بین‌سایتی (XSS)"
+
+msgid "Path traversal and file inclusion"
+msgstr "پیمایش مسیر و گنجاندن فایل"
+
+msgid "Code and command injection"
+msgstr "تزریق کد و فرمان"
+
+msgid "Dangerous uploads and PHP in uploads"
+msgstr "آپلودهای خطرناک و PHP در uploads"
+
+msgid "Scans for secret files and known shells"
+msgstr "جست‌وجوی فایل‌های محرمانه و شل‌های شناخته‌شده"
+
+msgid "Known attack tools"
+msgstr "ابزارهای حمله‌ی شناخته‌شده"
+
+msgid "Mode"
+msgstr "حالت"
+
+msgid "Learning (log only, nothing is blocked)"
+msgstr "یادگیری (فقط ثبت، هیچ چیز مسدود نمی‌شود)"
+
+msgid "Protect (attacks are blocked)"
+msgstr "محافظت (حملات مسدود می‌شوند)"
+
+msgid "Runs"
+msgstr "اجرا"
+
+msgid "Before WordPress (auto_prepend_file) — full protection"
+msgstr "قبل از وردپرس (auto_prepend_file) — محافظت کامل"
+
+msgid "Inside the plugin only — attacks that go straight to a vulnerable plugin file are not seen. Install the loader below."
+msgstr "فقط داخل افزونه — حملاتی که مستقیم به فایل یک افزونه‌ی آسیب‌پذیر می‌روند دیده نمی‌شوند. بارگذار را از پایین نصب کنید."
+
+msgid "The loader was installed a moment ago. PHP caches .user.ini for up to 5 minutes; reload this page later."
+msgstr "بارگذار همین الان نصب شد. PHP فایل .user.ini را تا ۵ دقیقه کش می‌کند؛ کمی بعد صفحه را دوباره باز کنید."
+
+msgid "Not running"
+msgstr "اجرا نمی‌شود"
+
+msgid "Server"
+msgstr "سرور"
+
+msgid "Another firewall is loaded the same way (%s). It is kept working: our loader runs first, then calls it."
+msgstr "فایروال دیگری هم به همین روش بارگذاری می‌شود (%s). آن هم کار می‌کند: اول بارگذار ما اجرا می‌شود، بعد آن را صدا می‌زند."
+
+msgid "Install the firewall loader"
+msgstr "نصب بارگذار فایروال"
+
+msgid "Remove the loader"
+msgstr "حذف بارگذار"
+
+msgid "If automatic setup does not work on your host (e.g. nginx without .user.ini), add this line to php.ini or your host's PHP settings:"
+msgstr "اگر نصب خودکار روی هاست شما کار نکرد (مثلاً nginx بدون .user.ini)، این خط را به php.ini یا تنظیمات PHP هاست اضافه کنید:"
+
+msgid "Learning mode: run the site normally for a few days (orders, forms, page builder), then check the list below. Add an exception for anything legitimate, then switch to Protect."
+msgstr "حالت یادگیری: چند روز سایت را عادی استفاده کنید (سفارش، فرم‌ها، صفحه‌ساز)، بعد فهرست پایین را ببینید. برای هر مورد سالم استثنا بگذارید، بعد به حالت محافظت بروید."
+
+msgid "Rules"
+msgstr "قوانین"
+
+msgid "Also block script clients (curl, wget, python-requests) and empty User-Agents"
+msgstr "کلاینت‌های اسکریپتی (curl، wget، python-requests) و User-Agent خالی هم مسدود شوند"
+
+msgid "Administrators are never blocked by the rules; editors and others who may post HTML skip only the XSS rules."
+msgstr "مدیران هرگز توسط قوانین مسدود نمی‌شوند؛ ویرایشگرها و کسانی که اجازه‌ی ارسال HTML دارند فقط از قوانین XSS معاف‌اند."
+
+msgid "Rate limit"
+msgstr "محدودیت نرخ"
+
+msgid "requests per minute per IP, then block for"
+msgstr "درخواست در دقیقه برای هر IP، بعد مسدود به مدت"
+
+msgid "minutes (0 = off). Only requests that reach PHP count; images and CSS do not."
+msgstr "دقیقه (0 = خاموش). فقط درخواست‌هایی که به PHP می‌رسند شمرده می‌شوند؛ تصاویر و CSS نه."
+
+msgid "Automatic blocking"
+msgstr "مسدودسازی خودکار"
+
+msgid "Block an IP for"
+msgstr "مسدود کردن IP به مدت"
+
+msgid "minutes after"
+msgstr "دقیقه پس از"
+
+msgid "blocked attacks in 10 minutes, or after"
+msgstr "حمله‌ی مسدودشده در ۱۰ دقیقه، یا پس از"
+
+msgid "\"not found\" pages in one minute (0 = off)."
+msgstr "صفحه‌ی «پیدا نشد» در یک دقیقه (0 = خاموش)."
+
+msgid "Always block these IPs"
+msgstr "این IPها همیشه مسدود شوند"
+
+msgid "One IP or CIDR range per line. IPs on the \"Never lock out\" list (Login tab) are never blocked by the firewall either."
+msgstr "در هر خط یک IP یا بازه‌ی CIDR. IPهای فهرست «هرگز قفل نشوند» (زبانه‌ی ورود) توسط فایروال هم مسدود نمی‌شوند."
+
+msgid "Block countries"
+msgstr "مسدود کردن کشورها"
+
+msgid "Two-letter country codes. Works only when the site is behind Cloudflare (it uses the CF-IPCountry header)."
+msgstr "کد دوحرفی کشور. فقط وقتی کار می‌کند که سایت پشت Cloudflare باشد (از هدر CF-IPCountry استفاده می‌کند)."
+
+msgid "Blocked IPs"
+msgstr "IPهای مسدود"
+
+msgid "Reason"
+msgstr "دلیل"
+
+msgid "Unblock"
+msgstr "آزاد کردن"
+
+msgid "Recent firewall events"
+msgstr "رویدادهای اخیر فایروال"
+
+msgid "Nothing yet."
+msgstr "هنوز چیزی نیست."
+
+msgid "Time"
+msgstr "زمان"
+
+msgid "Request"
+msgstr "درخواست"
+
+msgid "blocked"
+msgstr "مسدود شد"
+
+msgid "would block"
+msgstr "مسدود می‌شد"
+
+msgid "Allow this rule on this address (for this field only)? Only do this for requests you recognise as your own."
+msgstr "این قانون روی این آدرس (فقط برای همین فیلد) مجاز شود؟ فقط برای درخواست‌هایی که می‌شناسید مال خودتان است این کار را بکنید."
+
+msgid "Allow"
+msgstr "مجاز کن"
+
+msgid "Exceptions"
+msgstr "استثناها"
+
+msgid "Address starts with"
+msgstr "آدرس شروع می‌شود با"
+
+msgid "Field"
+msgstr "فیلد"
+
+msgid "Remove"
+msgstr "حذف"
+
 msgid "Send alerts to"
 msgstr "ارسال هشدار به"
 
@@ -748,9 +967,6 @@ msgstr "همه‌ی گزارش‌ها حذف شوند؟"
 
 msgid "Clear log"
 msgstr "پاک کردن گزارش"
-
-msgid "Time"
-msgstr "زمان"
 
 msgid "Event"
 msgstr "رویداد"
@@ -892,6 +1108,24 @@ msgstr "تغییر در فایل‌ها شناسایی شد"
 msgid "File scan clean: %1$d files checked in %2$s s."
 msgstr "اسکن فایل‌ها تمیز بود: %1$d فایل در %2$s ثانیه بررسی شد."
 
+msgid "Could not write the loader file in the site root. Check file permissions."
+msgstr "فایل بارگذار در ریشه‌ی سایت نوشته نشد. دسترسی فایل‌ها را بررسی کنید."
+
+msgid "Could not write .htaccess or .user.ini. Add the line shown below to your PHP settings manually."
+msgstr ".htaccess یا .user.ini نوشته نشد. خطی را که پایین نشان داده شده دستی به تنظیمات PHP اضافه کنید."
+
+msgid "Firewall loader installed (auto_prepend_file)."
+msgstr "بارگذار فایروال نصب شد (auto_prepend_file)."
+
+msgid "Firewall loader removed."
+msgstr "بارگذار فایروال حذف شد."
+
+msgid "IP %1$s blocked: more than %2$d \"not found\" pages in a minute (scanner)."
+msgstr "IP %1$s مسدود شد: بیش از %2$d صفحه‌ی «پیدا نشد» در یک دقیقه (اسکنر)."
+
+msgid "Firewall exception added: rule %1$s on %2$s"
+msgstr "استثنای فایروال اضافه شد: قانون %1$s روی %2$s"
+
 msgid "Error:"
 msgstr "خطا:"
 
@@ -994,3 +1228,30 @@ msgstr "فایل نوشته نشد. دسترسی فایل‌ها را بررسی
 
 msgid "Core file restored from the official copy: %s"
 msgstr "فایل هسته از نسخه‌ی رسمی بازگردانده شد: %s"
+
+msgid "Could not reach cdn.rfxn.com. If your host blocks outgoing connections, download maldet-sigpack.tgz yourself and upload it here."
+msgstr "به cdn.rfxn.com دسترسی نشد. اگر هاست اتصال بیرونی را می‌بندد، maldet-sigpack.tgz را خودتان دانلود و اینجا آپلود کنید."
+
+msgid "Unexpected answer from the signature server."
+msgstr "پاسخ غیرمنتظره از سرور امضا."
+
+msgid "Downloading the signature pack failed."
+msgstr "دانلود بسته‌ی امضا ناموفق بود."
+
+msgid "The signature pack did not match its published SHA-256 checksum, so it was not used."
+msgstr "بسته‌ی امضا با چک‌سام SHA-256 منتشرشده‌اش یکسان نبود و استفاده نشد."
+
+msgid "This server's PHP has no Phar extension, so the .tgz pack cannot be opened."
+msgstr "PHP این سرور افزونه‌ی Phar ندارد، پس فایل .tgz باز نمی‌شود."
+
+msgid "Could not store the signature pack."
+msgstr "بسته‌ی امضا ذخیره نشد."
+
+msgid "The file is not a valid signature pack."
+msgstr "این فایل بسته‌ی امضای معتبری نیست."
+
+msgid "No md5v2.dat or hex.dat found in the pack."
+msgstr "فایل md5v2.dat یا hex.dat در بسته پیدا نشد."
+
+msgid "Malware signatures updated to %1$s: %2$d file hashes, %3$d code patterns."
+msgstr "امضاهای بدافزار به %1$s به‌روز شد: %2$d هش فایل، %3$d الگوی کد."

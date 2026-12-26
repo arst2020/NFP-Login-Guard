@@ -456,6 +456,8 @@ class NFP_LG_File_Monitor {
 		}
 		update_option( self::UPDATES_OPTION, array(), false );
 
+		$uploads_code = self::uploads_code();
+
 		// Whole plugin/theme folders that are gone: one line per folder instead of thousands.
 		$removed_dirs = array();
 		$still_deleted = array();
@@ -479,7 +481,7 @@ class NFP_LG_File_Monitor {
 			'accepted'      => $accepted,
 			'core'          => self::check_core(),
 			'plugins'       => self::check_plugins(),
-			'uploads_code'  => array_keys( self::uploads_code() ),
+			'uploads_code'  => array_keys( $uploads_code ),
 		);
 		$report['deep'] = array();
 		if ( NFP_LG_Settings::get( 'files_deep' ) ) {
@@ -489,6 +491,21 @@ class NFP_LG_File_Monitor {
 			}
 			$report['deep'] = NFP_LG_Heuristics::deep_scan( array_merge( array_keys( $current ), $roots, $report['uploads_code'] ) );
 		}
+		// Known-malware signatures (Linux Malware Detect).
+		$sig_files = array();
+		foreach ( $current as $rel => $md5 ) {
+			if ( 0 !== strpos( $md5, 'size:' ) ) {
+				$sig_files[ $rel ] = $md5;
+			}
+		}
+		foreach ( (array) glob( ABSPATH . '*.php', GLOB_NOSORT ) as $f ) {
+			$sig_files[ self::rel( $f ) ] = (string) md5_file( $f );
+		}
+		$sig_files            += $uploads_code;
+		$sig                   = NFP_LG_Signatures::scan( $sig_files );
+		$report['signatures']  = $sig['matches'];
+		$report['sig_pending'] = $sig['pending'];
+
 		$report['heuristics'] = NFP_LG_Heuristics::scan_files( self::suspect_files( $report ) ) + $report['deep'];
 
 		$previous = get_option( self::REPORT_OPTION, array() );
@@ -555,6 +572,9 @@ class NFP_LG_File_Monitor {
 				$out[ $base . $f ] = 'plugin_extra';
 			}
 		}
+		foreach ( array_keys( (array) ( $report['signatures'] ?? array() ) ) as $f ) {
+			$out = array( $f => 'signature' ) + $out;
+		}
 		foreach ( array_keys( (array) ( $report['deep'] ?? array() ) ) as $f ) {
 			$out += array( $f => 'pattern' );
 		}
@@ -593,6 +613,9 @@ class NFP_LG_File_Monitor {
 		}
 		foreach ( (array) ( $report['uploads_code'] ?? array() ) as $f ) {
 			$lines[] = 'CODE IN UPLOADS: ' . $f;
+		}
+		foreach ( (array) ( $report['signatures'] ?? array() ) as $f => $names ) {
+			$lines[] = 'KNOWN MALWARE (' . implode( ', ', (array) $names ) . '): ' . $f;
 		}
 		foreach ( (array) ( $report['heuristics'] ?? array() ) as $f => $rules ) {
 			if ( $rules ) {

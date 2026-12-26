@@ -28,6 +28,8 @@ class NFP_LG_Plugin {
 		new NFP_LG_Hardening();
 		new NFP_LG_File_Monitor();
 		new NFP_LG_Activity();
+		new NFP_LG_Firewall();
+		new NFP_LG_Signatures();
 
 		if ( is_admin() ) {
 			new NFP_LG_Admin_Page();
@@ -41,6 +43,23 @@ class NFP_LG_Plugin {
 	public function maybe_upgrade_db() {
 		if ( get_option( 'nfp_lg_db_version' ) !== NFP_LG_DB_VERSION ) {
 			NFP_LG_Logger::install();
+		}
+		if ( get_option( 'nfp_lg_version' ) !== NFP_LG_VERSION ) {
+			self::schedule();
+			NFP_LG_Firewall::write_config();
+			update_option( 'nfp_lg_version', NFP_LG_VERSION, false );
+		}
+	}
+
+	public static function schedule() {
+		if ( ! wp_next_scheduled( 'nfp_lg_hourly' ) ) {
+			wp_schedule_event( time() + 60, 'hourly', 'nfp_lg_hourly' );
+		}
+		if ( ! wp_next_scheduled( 'nfp_lg_daily' ) ) {
+			wp_schedule_event( time() + 120, 'daily', 'nfp_lg_daily' );
+		}
+		if ( ! wp_next_scheduled( 'nfp_lg_sig_update' ) ) {
+			wp_schedule_event( time() + 180, 'weekly', 'nfp_lg_sig_update' );
 		}
 	}
 
@@ -64,13 +83,10 @@ class NFP_LG_Plugin {
 
 		NFP_LG_Admin_Guard::bootstrap( get_current_user_id() );
 
-		if ( ! wp_next_scheduled( 'nfp_lg_hourly' ) ) {
-			wp_schedule_event( time() + 60, 'hourly', 'nfp_lg_hourly' );
-		}
-		if ( ! wp_next_scheduled( 'nfp_lg_daily' ) ) {
-			wp_schedule_event( time() + 120, 'daily', 'nfp_lg_daily' );
-		}
+		self::schedule();
 		NFP_LG_File_Monitor::schedule();
+		NFP_LG_Firewall::write_config();
+		update_option( 'nfp_lg_version', NFP_LG_VERSION, false );
 
 		NFP_LG_Logger::log( 'plugin_activated', __( 'NFP Login Guard activated.', 'nfp-login-guard' ), NFP_LG_Logger::WARNING );
 
@@ -92,5 +108,12 @@ class NFP_LG_Plugin {
 		wp_clear_scheduled_hook( 'nfp_lg_hourly' );
 		wp_clear_scheduled_hook( 'nfp_lg_daily' );
 		wp_clear_scheduled_hook( NFP_LG_File_Monitor::CRON_HOOK );
+		wp_clear_scheduled_hook( 'nfp_lg_sig_update' );
+		wp_clear_scheduled_hook( 'nfp_lg_sig_continue' );
+		// A deactivated plugin must not keep filtering requests through auto_prepend_file.
+		if ( NFP_LG_Settings::get( 'waf_installed' ) ) {
+			NFP_LG_Firewall::uninstall();
+		}
+		@unlink( WP_CONTENT_DIR . '/nfp-lg-data/waf/config.php' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors
 	}
 }

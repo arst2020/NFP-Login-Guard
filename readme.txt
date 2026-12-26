@@ -1,16 +1,18 @@
 === NFP Login Guard ===
 Contributors: nfpsmart
-Tags: security, login, hide login, limit login attempts, admin protection
+Tags: security, firewall, malware scanner, hide login, limit login attempts
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 2.0.0
 License: GPLv2 or later
 
-Hidden login address, failed-login limit, unknown-administrator blocking, XML-RPC and user-enumeration hardening, file integrity monitor and a security log.
+Firewall, malware scanner with public signatures, hidden login address, failed-login limit, unknown-administrator blocking, file integrity monitor, quarantine and a security log.
 
 == Description ==
 
+* **Web application firewall** – blocks SQL injection, XSS, path traversal, code and command injection, PHP object injection, dangerous uploads, PHP running inside uploads, scans for secret files and known attack tools. Runs before WordPress through auto_prepend_file (keeps an existing Wordfence loader working), with rate limiting, automatic blocking of repeat attackers and 404 floods, IP blocklist, Cloudflare country blocking, a learning mode and one-click exceptions. Administrators are never blocked by the rules.
+* **Known-malware signatures** – file hashes and code patterns from Linux Malware Detect (R-fx Networks, GPLv2), updated weekly and verified by SHA-256; manual upload for hosts without outgoing connections.
 * **Hidden login** – wp-login.php and wp-admin return 404 (or redirect home) for visitors; login lives at a secret slug. Password reset, logout and protected-post links keep working.
 * **Failed-login limit** – per-IP lockout, longer lockout for repeat offenders, IP/CIDR whitelist, proxy/Cloudflare aware.
 * **Administrator guard** – only approved users may hold administrator-level capabilities. Any other admin (created through a vulnerable plugin, promoted, or inserted straight into the database) loses its rights at once, is demoted to Subscriber, gets a random password and is logged out. Approve & restore with one click.
@@ -44,10 +46,20 @@ This plugin connects to these services. Nothing personal about visitors is sent.
 * **api.wordpress.org** – official WordPress core checksums, during file scans. [Terms](https://wordpress.org/about/privacy/)
 * **downloads.wordpress.org** – official checksums of plugins hosted on wordpress.org, during file scans (plugin slug and version are sent).
 * **core.svn.wordpress.org** – the official copy of a core file, only when you click "Restore official".
+* **cdn.rfxn.com** – Linux Malware Detect signature pack (maldet.sigs.ver, maldet-sigpack.tgz and its .sha256), weekly and when you click "Update signatures now". Nothing about your site is sent. You can switch automatic updates off and upload the pack yourself. [Project](https://www.rfxn.com/projects/linux-malware-detect/)
 * **AI analysis (optional, off by default)** – only after you enable it, accept the notice and enter your own API key. When you click "Analyse with AI", the content of that file (with values that look like passwords or keys masked; wp-config.php is never sent), its path and the scan findings are sent to the provider you chose:
   * Anthropic – api.anthropic.com – [Terms](https://www.anthropic.com/legal/commercial-terms), [Privacy](https://www.anthropic.com/legal/privacy)
   * OpenAI – api.openai.com – [Terms](https://openai.com/policies/terms-of-use), [Privacy](https://openai.com/policies/privacy-policy)
   * Any OpenAI-compatible address you enter yourself – that provider's terms apply.
+
+== Firewall setup ==
+
+1. Login Guard > Firewall: the firewall starts in **Learning** mode (logs, blocks nothing).
+2. Click "Install the firewall loader". On Apache it adds lines to .htaccess, on PHP-FPM/LiteSpeed to .user.ini. PHP can take up to 5 minutes to notice.
+3. Use the site normally for a few days, check "Recent firewall events", click "Allow" on anything legitimate, then switch to **Protect**.
+
+On nginx without .user.ini support, add the line shown on the Firewall tab to php.ini or your host's PHP settings.
+A small loader file, nfp-lg-waf.php, stays in the site root after uninstalling (PHP may still have it cached for a few minutes); it does nothing without the plugin and can be deleted later.
 
 == Notes ==
 
@@ -56,6 +68,11 @@ This plugin connects to these services. Nothing personal about visitors is sent.
 * Author archive pages are redirected to the home page for visitors while "Hide usernames" is on.
 
 == Changelog ==
+
+= 2.0.0 =
+* Web application firewall (auto_prepend_file or plugin mode), learning mode, exceptions, rate limiting, automatic blocking, 404-flood blocking, IP and country blocklists, Wordfence loader chaining.
+* Known-malware signatures from Linux Malware Detect: weekly updates with SHA-256 check, manual upload, fast anchor-indexed matching, resumable first scan.
+* Overview shows firewall and signature status.
 
 = 1.1.0 =
 * Full malware-pattern scan of every PHP file.

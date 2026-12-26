@@ -54,6 +54,26 @@ class NFP_LG_Settings {
 			'ai_endpoint'         => '',
 			'ai_key'              => '', // Encrypted.
 
+			// Firewall.
+			'waf_mode'            => 'learning', // off | learning | protect.
+			'waf_groups'          => array( 'sqli', 'xss', 'lfi', 'rce', 'upload', 'paths', 'bots' ),
+			'waf_generic_clients' => 0,
+			'waf_rate_limit'      => 240,
+			'waf_rate_block_min'  => 10,
+			'waf_autoblock_hits'  => 5,
+			'waf_autoblock_min'   => 60,
+			'waf_404_limit'       => 30,
+			'waf_blacklist'       => '',
+			'waf_countries'       => '',
+			'waf_exceptions'      => array(),
+			'waf_secret'          => '',
+			'waf_chain'           => '',
+			'waf_installed'       => 0,
+
+			// Malware signatures.
+			'sig_enabled'         => 1,
+			'sig_auto_update'     => 1,
+
 			// Log.
 			'log_retention_days'  => 90,
 
