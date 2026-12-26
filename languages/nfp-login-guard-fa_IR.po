@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: NFP Login Guard 2.1.3\n"
+"Project-Id-Version: NFP Login Guard 2.1.4\n"
 "Language: fa_IR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1563,3 +1563,21 @@ msgstr "فایل مورد اعتماد علامت خورد: %s"
 
 msgid "No baseline yet. Run a scan first."
 msgstr "هنوز مبنایی ساخته نشده. ابتدا اسکن کنید."
+
+msgid "AI: clean ≥%s"
+msgstr "هوش مصنوعی: سالم ≥%s"
+
+msgid "These files are only new or changed since the baseline, match no malware signature or pattern, and the AI judged them clean. AI can be fooled: skim the list before trusting. Each file is logged."
+msgstr "این فایل‌ها فقط نسبت به مبنا جدید یا تغییرکرده‌اند، با هیچ امضا یا الگوی بدافزاری تطابق ندارند و هوش مصنوعی سالم تشخیصشان داده. هوش مصنوعی را می‌شود فریب داد: پیش از تأیید، نگاهی به فهرست بیندازید. هر فایل در گزارش ثبت می‌شود."
+
+msgid "Trust these %s files"
+msgstr "اعتماد به این %s فایل"
+
+msgid "Mark %s files as trusted on the AI's recommendation?"
+msgstr "%s فایل به پیشنهاد هوش مصنوعی مورد اعتماد علامت بخورد؟"
+
+msgid "File marked as trusted on the AI's recommendation: %s"
+msgstr "فایل به پیشنهاد هوش مصنوعی مورد اعتماد علامت خورد: %s"
+
+msgid "Files marked as trusted. Each one is recorded in the security log."
+msgstr "فایل‌ها مورد اعتماد علامت خوردند. هر کدام در گزارش امنیتی ثبت شد."

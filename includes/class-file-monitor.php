@@ -148,32 +148,91 @@ class NFP_LG_File_Monitor {
 		return $m;
 	}
 
+	/** Minimum AI confidence for the "trust all AI-clean files" button. */
+	const AI_TRUST_MIN = 0.95;
+
 	/**
 	 * Mark one file as trusted: its current content becomes part of the baseline.
 	 */
 	public static function trust_file( $rel ) {
-		$rel = ltrim( wp_normalize_path( (string) $rel ), '/' );
-		$b   = get_option( self::BASELINE_OPTION );
-		if ( '' === $rel || ! is_array( $b ) || ! isset( $b['files'] ) ) {
+		return self::trust_files( array( $rel ) );
+	}
+
+	/**
+	 * Mark files as trusted in one baseline write.
+	 *
+	 * @param string[] $rels  Relative paths.
+	 * @param bool     $by_ai Whether the user accepted the AI verdict (logged as such).
+	 * @return int|WP_Error Number of files trusted.
+	 */
+	public static function trust_files( array $rels, $by_ai = false ) {
+		$b = get_option( self::BASELINE_OPTION );
+		if ( ! is_array( $b ) || ! isset( $b['files'] ) ) {
 			return new WP_Error( 'nfp_lg_trust', __( 'No baseline yet. Run a scan first.', 'nfp-login-guard' ) );
 		}
-		$abs = NFP_LG_Utils::abs_path( $rel );
-		if ( $abs && is_file( $abs ) ) {
-			$b['files'][ $rel ] = (string) md5_file( $abs );
-		} else {
-			unset( $b['files'][ $rel ] );
+		$done = array();
+		foreach ( $rels as $rel ) {
+			$rel = ltrim( wp_normalize_path( (string) $rel ), '/' );
+			if ( '' === $rel ) {
+				continue;
+			}
+			$abs = NFP_LG_Utils::abs_path( $rel );
+			if ( $abs && is_file( $abs ) ) {
+				$b['files'][ $rel ] = (string) md5_file( $abs );
+			} else {
+				unset( $b['files'][ $rel ] );
+			}
+			$done[] = $rel;
+		}
+		if ( ! $done ) {
+			return 0;
 		}
 		update_option( self::BASELINE_OPTION, $b, false );
 		$r = get_option( self::REPORT_OPTION, array() );
 		if ( is_array( $r ) && isset( $r['changes'] ) ) {
 			foreach ( array( 'added', 'modified', 'deleted' ) as $t ) {
-				$r['changes'][ $t ] = array_values( array_diff( (array) ( $r['changes'][ $t ] ?? array() ), array( $rel ) ) );
+				$r['changes'][ $t ] = array_values( array_diff( (array) ( $r['changes'][ $t ] ?? array() ), $done ) );
 			}
 			update_option( self::REPORT_OPTION, $r, false );
 		}
-		/* translators: %s: file */
-		NFP_LG_Logger::log( 'file_trusted', sprintf( __( 'File marked as trusted: %s', 'nfp-login-guard' ), $rel ), NFP_LG_Logger::INFO );
-		return true;
+		foreach ( $done as $rel ) {
+			NFP_LG_Logger::log(
+				'file_trusted',
+				$by_ai
+					/* translators: %s: file */
+					? sprintf( __( 'File marked as trusted on the AI\'s recommendation: %s', 'nfp-login-guard' ), $rel )
+					/* translators: %s: file */
+					: sprintf( __( 'File marked as trusted: %s', 'nfp-login-guard' ), $rel ),
+				NFP_LG_Logger::INFO
+			);
+		}
+		return count( $done );
+	}
+
+	/**
+	 * Files the AI judged clean with high confidence and nothing else flags.
+	 * Only plain "new/changed since baseline" files qualify: never uploads code,
+	 * unknown core files, signature or pattern hits. The verdict is keyed by the
+	 * file's current md5, so a file edited after the analysis does not qualify.
+	 */
+	public static function ai_trust_candidates( array $report ) {
+		$heur = (array) ( $report['heuristics'] ?? array() );
+		$sigs = (array) ( $report['signatures'] ?? array() );
+		$out  = array();
+		foreach ( self::suspect_files( $report ) as $rel => $reason ) {
+			if ( ! in_array( $reason, array( 'added', 'modified' ), true ) || isset( $sigs[ $rel ] ) || ! empty( $heur[ $rel ] ) ) {
+				continue;
+			}
+			$abs = NFP_LG_Utils::abs_path( $rel );
+			if ( ! $abs || NFP_LG_Utils::is_protected_file( $abs ) ) {
+				continue;
+			}
+			$ai = NFP_LG_AI::result_for( $rel );
+			if ( $ai && 'clean' === $ai['verdict'] && (float) $ai['confidence'] >= self::AI_TRUST_MIN ) {
+				$out[] = $rel;
+			}
+		}
+		return $out;
 	}
 
 	/** PHP error logs written by the host; never code, only noise. */

@@ -207,6 +207,12 @@ class NFP_LG_Admin_Page {
 				$msg = 'baseline';
 				break;
 
+			case 'trust_ai':
+				$tab = 'scan';
+				$res = NFP_LG_File_Monitor::trust_files( NFP_LG_File_Monitor::ai_trust_candidates( (array) get_option( NFP_LG_File_Monitor::REPORT_OPTION, array() ) ), true );
+				$msg = is_wp_error( $res ) ? 'err:' . $res->get_error_message() : 'trusted_ai';
+				break;
+
 			case 'trust_file':
 				$tab = 'scan';
 				$res = NFP_LG_File_Monitor::trust_file( wp_unslash( $_REQUEST['file'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
@@ -832,6 +838,7 @@ class NFP_LG_Admin_Page {
 			'self'          => array( 'error', __( 'You cannot remove your own approval.', 'nfp-login-guard' ) ),
 			'quarantined'   => array( 'success', __( 'File moved to quarantine.', 'nfp-login-guard' ) ),
 			'trusted'       => array( 'success', __( 'File marked as trusted.', 'nfp-login-guard' ) ),
+			'trusted_ai'    => array( 'success', __( 'Files marked as trusted. Each one is recorded in the security log.', 'nfp-login-guard' ) ),
 			'core_restored' => array( 'success', __( 'Core file replaced with the official copy (the old one is in quarantine).', 'nfp-login-guard' ) ),
 			'q_restored'    => array( 'success', __( 'File restored to its original location.', 'nfp-login-guard' ) ),
 			'q_deleted'     => array( 'success', __( 'File deleted permanently.', 'nfp-login-guard' ) ),
@@ -961,6 +968,12 @@ class NFP_LG_Admin_Page {
 			echo '<span>' . esc_html( $d[0] ) . '</span>';
 		}
 		echo '</div></div>';
+		if ( 'aiclean' === $filter && $ai_clean ) {
+			echo '<div style="padding:12px 20px;background:var(--okbg,#ecfdf3);display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="small" style="flex:1;min-width:260px">' . esc_html__( 'These files are only new or changed since the baseline, match no malware signature or pattern, and the AI judged them clean. AI can be fooled: skim the list before trusting. Each file is logged.', 'nfp-login-guard' ) . '</span>';
+			/* translators: %s: count */
+			echo self::btn( sprintf( __( 'Trust these %s files', 'nfp-login-guard' ), self::num( count( $ai_clean ) ) ), self::action_url( 'trust_ai' ), 'p sm', sprintf( __( 'Mark %s files as trusted on the AI\'s recommendation?', 'nfp-login-guard' ), self::num( count( $ai_clean ) ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+			echo '</div>';
+		}
 
 		echo '<div class="nfp-card" style="flex:1 1 420px">';
 		self::card_head( __( 'Most common attacks', 'nfp-login-guard' ) );
@@ -1114,6 +1127,11 @@ class NFP_LG_Admin_Page {
 			'official' => array( __( 'Core & plugins', 'nfp-login-guard' ), array_keys( array_filter( $suspects, function ( $v ) { return in_array( $v, array( 'core_modified', 'core_unknown', 'plugin_modified', 'plugin_extra' ), true ); } ) ) ),
 			'changed' => array( __( 'Changed', 'nfp-login-guard' ), array_keys( array_filter( $suspects, function ( $v ) { return in_array( $v, array( 'added', 'modified' ), true ); } ) ) ),
 		);
+		$ai_clean = NFP_LG_File_Monitor::ai_trust_candidates( $r );
+		if ( $ai_clean ) {
+			/* translators: %s: percent */
+			$groups['aiclean'] = array( sprintf( __( 'AI: clean ≥%s', 'nfp-login-guard' ), self::num( (int) round( NFP_LG_File_Monitor::AI_TRUST_MIN * 100 ) ) . self::pct() ), $ai_clean );
+		}
 		if ( ! isset( $groups[ $filter ] ) ) {
 			$filter = '';
 		}
