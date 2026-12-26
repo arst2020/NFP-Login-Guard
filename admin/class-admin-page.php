@@ -1060,14 +1060,20 @@ class NFP_LG_Admin_Page {
 			/* translators: %s: count */
 			array( ! empty( $meta['version'] ) ? sprintf( __( 'Malware signatures (%s)', 'nfp-login-guard' ), self::num( (int) $meta['md5'] + (int) $meta['hex'] ) ) : __( 'Malware signatures', 'nfp-login-guard' ), empty( $meta['version'] ) ? array( 'warn', __( 'Not downloaded', 'nfp-login-guard' ) ) : ( $sigs ? array( 'bad', self::num( count( $sigs ) ) ) : array( 'ok', __( 'Clean', 'nfp-login-guard' ) ) ) ),
 		);
-		foreach ( (array) ( $r['removed_dirs'] ?? array() ) as $dir => $n ) {
-			/* translators: 1: folder, 2: count */
-			$rows[] = array( __( 'Folder removed since baseline', 'nfp-login-guard' ), array( 'muted', sprintf( __( '%1$s (%2$s files)', 'nfp-login-guard' ), basename( $dir ), self::num( $n ) ) ) );
-		}
+		$removed = (array) ( $r['removed_dirs'] ?? array() );
 		$colors = array( 'ok' => 'var(--ok)', 'bad' => 'var(--bad)', 'warn' => 'var(--warn)', 'muted' => 'var(--muted)' );
 		echo '<div>';
 		foreach ( $rows as $row ) {
 			echo '<div class="nfp-kv"><span>' . esc_html( $row[0] ) . '</span><strong style="color:' . esc_attr( $colors[ $row[1][0] ] ) . ';text-align:end">' . esc_html( $row[1][1] ) . '</strong></div>';
+		}
+		if ( $removed ) {
+			/* translators: 1: folders, 2: files */
+			echo '<details class="nfp-kv" style="display:block"><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:12px"><span>' . esc_html__( 'Plugin/theme folders removed since baseline', 'nfp-login-guard' ) . '</span><strong style="color:var(--muted)">' . esc_html( sprintf( __( '%1$s folders · %2$s files', 'nfp-login-guard' ), self::num( count( $removed ) ), self::num( array_sum( $removed ) ) ) ) . '</strong></summary><div style="padding-top:8px">';
+			foreach ( $removed as $dir => $cnt ) {
+				/* translators: 1: folder, 2: count */
+				echo '<div class="muted small ltr">' . esc_html( sprintf( __( '%1$s (%2$s files)', 'nfp-login-guard' ), $dir, self::num( $cnt ) ) ) . '</div>';
+			}
+			echo '<p class="muted small" style="margin-top:6px">' . esc_html__( 'If you removed them yourself, accept the current files as trusted to clear this list.', 'nfp-login-guard' ) . '</p></div></details>';
 		}
 		echo '</div>';
 		$base = NFP_LG_File_Monitor::baseline_info();
@@ -1087,11 +1093,11 @@ class NFP_LG_Admin_Page {
 		$suspects = NFP_LG_File_Monitor::suspect_files( $r );
 		$heur     = (array) ( $r['heuristics'] ?? array() );
 		$sigs     = (array) ( $r['signatures'] ?? array() );
-		$filter   = isset( $_GET['f'] ) ? sanitize_key( $_GET['f'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		$filter   = isset( $_GET['grp'] ) ? sanitize_key( $_GET['grp'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		$groups   = array(
 			''        => array( __( 'All', 'nfp-login-guard' ), array_keys( $suspects ) ),
 			'malware' => array( __( 'Malware', 'nfp-login-guard' ), array_keys( array_filter( $suspects, function ( $v, $k ) use ( $sigs, $heur ) { return isset( $sigs[ $k ] ) || ! empty( $heur[ $k ] ); }, ARRAY_FILTER_USE_BOTH ) ) ),
-			'core'    => array( __( 'Core & plugins', 'nfp-login-guard' ), array_keys( array_filter( $suspects, function ( $v ) { return in_array( $v, array( 'core_modified', 'core_unknown', 'plugin_modified', 'plugin_extra' ), true ); } ) ) ),
+			'official' => array( __( 'Core & plugins', 'nfp-login-guard' ), array_keys( array_filter( $suspects, function ( $v ) { return in_array( $v, array( 'core_modified', 'core_unknown', 'plugin_modified', 'plugin_extra' ), true ); } ) ) ),
 			'changed' => array( __( 'Changed', 'nfp-login-guard' ), array_keys( array_filter( $suspects, function ( $v ) { return in_array( $v, array( 'added', 'modified' ), true ); } ) ) ),
 		);
 		if ( ! isset( $groups[ $filter ] ) ) {
@@ -1101,7 +1107,7 @@ class NFP_LG_Admin_Page {
 
 		echo '<section class="nfp-card flush"><div class="nfp-card-head"><h2>' . esc_html__( 'Needs your decision', 'nfp-login-guard' ) . '</h2><div class="nfp-filters">';
 		foreach ( $groups as $key => $g ) {
-			echo '<a class="nfp-pill' . ( $key === $filter ? '" style="background:var(--ink);color:#fff' : '' ) . '" href="' . esc_url( self::url( 'scan', $key ? array( 'f' => $key ) : array() ) ) . '">' . esc_html( $g[0] ) . ' (' . esc_html( self::num( count( $g[1] ) ) ) . ')</a>';
+			echo '<a class="nfp-pill' . ( $key === $filter ? '" style="background:var(--ink);color:#fff' : '' ) . '" href="' . esc_url( self::url( 'scan', $key ? array( 'grp' => $key ) : array() ) ) . '">' . esc_html( $g[0] ) . ' (' . esc_html( self::num( count( $g[1] ) ) ) . ')</a>';
 		}
 		if ( NFP_LG_AI::enabled() && $suspects ) {
 			echo self::btn( __( 'Analyse with AI (10)', 'nfp-login-guard' ), self::action_url( 'ai_all' ), 'sm' ); // phpcs:ignore WordPress.Security.EscapeOutput

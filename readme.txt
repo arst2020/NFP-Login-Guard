@@ -4,7 +4,7 @@ Tags: security, firewall, malware scanner, hide login, limit login attempts
 Requires at least: 5.8
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.1.0
+Stable tag: 2.1.1
 License: GPLv2 or later
 
 Firewall, malware scanner with public signatures, hidden login address, failed-login limit, unknown-administrator blocking, file integrity monitor, quarantine and a security log.
@@ -68,6 +68,11 @@ A small loader file, nfp-lg-waf.php, stays in the site root after uninstalling (
 * Author archive pages are redirected to the home page for visitors while "Hide usernames" is on.
 
 == Changelog ==
+
+= 2.1.1 =
+* Empty files (e.g. 0-byte index.php in uploads) are no longer reported as code.
+* Removed plugin/theme folders are shown as one expandable line.
+* The "Core & plugins" filter uses a different URL value, as some hosts block that link with a 410 error.
 
 = 2.1.0 =
 * New admin design: Dashboard with security score and recommended actions, Scan & malware, Firewall, Users & login, Logs, and one Settings page with every setting and a single Save button.

@@ -353,7 +353,20 @@ class NFP_LG_File_Monitor {
 
 	/** Empty "Silence is golden" index.php files that many plugins drop into uploads. */
 	private static function is_silence_file( $path ) {
-		if ( 'index.php' !== basename( $path ) || ! is_file( $path ) || filesize( $path ) > 120 ) {
+		if ( ! is_file( $path ) ) {
+			return false;
+		}
+		// An empty file can do nothing, whatever its name.
+		if ( 0 === filesize( $path ) ) {
+			return true;
+		}
+		if ( filesize( $path ) < 256 ) {
+			$bare = preg_replace( array( '#/\*.*?\*/#s', '#(//|\#)[^\n]*#', '#<\?(php)?|\?>#i', '#\s+#' ), '', (string) file_get_contents( $path ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			if ( '' === $bare ) {
+				return true;
+			}
+		}
+		if ( 'index.php' !== basename( $path ) || filesize( $path ) > 120 ) {
 			return false;
 		}
 		$code = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions
